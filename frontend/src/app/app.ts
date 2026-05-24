@@ -47,6 +47,10 @@ const BACK_LEG_DAY: { name: string; exercises: string[] } = {
     'Seated Leg Curl',
     'Lying Leg Curl Machine',
     'Leg Press',
+    'Pull Ups',
+    'Dumbbell Bent-over Row',
+    'Seated Cable Rows',
+    'Cable Pulldown',
   ],
 };
 
