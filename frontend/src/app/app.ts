@@ -27,9 +27,22 @@ const CHEST_DAY: { name: string; exercises: string[] } = {
   ],
 };
 
+const SHOULDER_DAY: { name: string; exercises: string[] } = {
+  name: 'Shoulder Day',
+  exercises: [
+    'Dumbbell One Arm Lateral Raise',
+    'Dumbbell Lateral Raise',
+    'Dumbbell Front Raise',
+    'Dumbbell Arnold Press',
+    'Bent Over Rear Deltoid Raise',
+    'Dumbbell Incline Lateral Raise',
+  ],
+};
+
 const EXERCISE_SUGGESTIONS = [
   ...ARM_DAY.exercises,
   ...CHEST_DAY.exercises,
+  ...SHOULDER_DAY.exercises,
   'Incline Bench Press', 'Decline Bench Press',
   'Squat', 'Leg Press', 'Leg Curl', 'Leg Extension',
   'Deadlift', 'Romanian Deadlift', 'Hip Thrust',
@@ -189,7 +202,7 @@ export class App implements OnInit {
   }
 
   private seedDefaultDays() {
-    const seeds = [ARM_DAY, CHEST_DAY];
+    const seeds = [ARM_DAY, CHEST_DAY, SHOULDER_DAY];
     const seeded: WorkoutDay[] = [];
     let done = 0;
     for (const seed of seeds) {
