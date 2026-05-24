@@ -17,9 +17,20 @@ const ARM_DAY: { name: string; exercises: string[] } = {
   ],
 };
 
+const CHEST_DAY: { name: string; exercises: string[] } = {
+  name: 'Chest Or Shoulder Day',
+  exercises: [
+    'Bench Press',
+    'Incline Dumbbell Press',
+    'Dumbbell Bench Press',
+    "Decline Dumbbell Fly's",
+  ],
+};
+
 const EXERCISE_SUGGESTIONS = [
   ...ARM_DAY.exercises,
-  'Bench Press', 'Incline Bench Press', 'Decline Bench Press',
+  ...CHEST_DAY.exercises,
+  'Incline Bench Press', 'Decline Bench Press',
   'Squat', 'Leg Press', 'Leg Curl', 'Leg Extension',
   'Deadlift', 'Romanian Deadlift', 'Hip Thrust',
   'Pull-ups', 'Lat Pulldown', 'Seated Row', 'Bent-over Row',
@@ -171,17 +182,27 @@ export class App implements OnInit {
       next: r => {
         this.days.set(r.days ?? []);
         this.loadingDays.set(false);
-        if ((r.days ?? []).length === 0) this.seedArmDay();
+        if ((r.days ?? []).length === 0) this.seedDefaultDays();
       },
       error: () => this.loadingDays.set(false),
     });
   }
 
-  private seedArmDay() {
-    this.svc.createDay(ARM_DAY.name, ARM_DAY.exercises).subscribe({
-      next:  day => this.days.set([day]),
-      error: ()  => {},   // API not configured yet — silent
-    });
+  private seedDefaultDays() {
+    const seeds = [ARM_DAY, CHEST_DAY];
+    const seeded: WorkoutDay[] = [];
+    let done = 0;
+    for (const seed of seeds) {
+      this.svc.createDay(seed.name, seed.exercises).subscribe({
+        next: day => {
+          seeded.push(day);
+          if (++done === seeds.length) {
+            this.days.set(seeded.sort((a, b) => a.name.localeCompare(b.name)));
+          }
+        },
+        error: () => { done++; },   // API not configured yet — silent
+      });
+    }
   }
 
   openDayForm() {
