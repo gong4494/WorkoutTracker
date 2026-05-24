@@ -1,0 +1,21 @@
+{
+  "name": "workout-tracker",
+  "version": "1.0.0",
+  "description": "CLI for logging daily workout reps to DynamoDB",
+  "type": "module",
+  "main": "index.js",
+  "bin": {
+    "workout": "./index.js"
+  },
+  "scripts": {
+    "setup": "node index.js setup",
+    "log": "node index.js log",
+    "list": "node index.js list"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.0.0",
+    "@aws-sdk/lib-dynamodb": "^3.0.0",
+    "@aws-sdk/credential-providers": "^3.0.0",
+    "uuid": "^11.0.0"
+  }
+}
