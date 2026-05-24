@@ -1,8 +1,24 @@
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
-import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { WorkoutService, WorkoutEntry } from './services/workout.service';
+import { ReactiveFormsModule, FormBuilder, FormControl, Validators } from '@angular/forms';
+import { WorkoutService, WorkoutEntry, WorkoutDay } from './services/workout.service';
 
-const ROUTINES = [
+const ARM_DAY: { name: string; exercises: string[] } = {
+  name: 'Arm Day',
+  exercises: [
+    'Biceps Curl Reverse with Dumbbell',
+    'Quick Alternating Bicep Curls with Dumbbell',
+    'Standing One Arm Curl Over Incline Bench',
+    'Cross Body Hammer Curl with Dumbbell',
+    'One Arm Tricep Extension with Dumbbell',
+    'Seated Triceps Press with Dumbbell',
+    'Triceps Pushdown with Cable',
+    'Close Triceps Pushup',
+    'Push Ups',
+  ],
+};
+
+const EXERCISE_SUGGESTIONS = [
+  ...ARM_DAY.exercises,
   'Bench Press', 'Incline Bench Press', 'Decline Bench Press',
   'Squat', 'Leg Press', 'Leg Curl', 'Leg Extension',
   'Deadlift', 'Romanian Deadlift', 'Hip Thrust',
@@ -10,7 +26,7 @@ const ROUTINES = [
   'Shoulder Press', 'Lateral Raise', 'Front Raise',
   'Bicep Curl', 'Hammer Curl', 'Preacher Curl',
   'Tricep Pushdown', 'Skull Crushers', 'Dips',
-  'Push-ups', 'Plank', 'Crunches', 'Lunges', 'Step-ups',
+  'Plank', 'Crunches', 'Lunges', 'Step-ups',
   'Calf Raise', 'Face Pull', 'Cable Fly', 'Pec Deck',
 ];
 
@@ -25,31 +41,36 @@ function todayISO(): string {
   styleUrl: './app.scss',
 })
 export class App implements OnInit {
-  private fb = inject(FormBuilder);
+  private fb  = inject(FormBuilder);
   private svc = inject(WorkoutService);
 
-  readonly routines = ROUTINES;
-  readonly today = todayISO();
+  readonly suggestions = EXERCISE_SUGGESTIONS;
+  readonly today       = todayISO();
 
-  workouts = signal<WorkoutEntry[]>([]);
-  submitting = signal(false);
-  loadingList = signal(false);
-  successMessage = signal('');
-  errorMessage = signal('');
+  // ── Tab ───────────────────────────────────────────────────────────────────
+  activeTab = signal<'log' | 'days'>('log');
 
-  totalReps = computed(() =>
+  // ── Log tab state ─────────────────────────────────────────────────────────
+  workouts      = signal<WorkoutEntry[]>([]);
+  submitting    = signal(false);
+  loadingList   = signal(false);
+  successMsg    = signal('');
+  errorMsg      = signal('');
+  activeDay     = signal<WorkoutDay | null>(null);
+
+  loggedExercises = computed(() => new Set(this.workouts().map(w => w.exercise)));
+  totalReps       = computed(() =>
     this.workouts().reduce((s, w) => s + w.reps * (w.sets ?? 1), 0)
   );
-
   displayDate = computed(() => {
-    const val = this.form.get('date')?.value;
+    const val = this.logForm.get('date')?.value;
     if (!val) return '';
     return new Date(val + 'T00:00:00').toLocaleDateString('en-US', {
       weekday: 'long', month: 'long', day: 'numeric',
     });
   });
 
-  form = this.fb.group({
+  logForm = this.fb.group({
     exercise: ['', Validators.required],
     reps:     [null as number | null, [Validators.required, Validators.min(1)]],
     sets:     [null as number | null, Validators.min(1)],
@@ -57,17 +78,29 @@ export class App implements OnInit {
     date:     [this.today, Validators.required],
   });
 
+  // ── Days tab state ────────────────────────────────────────────────────────
+  days         = signal<WorkoutDay[]>([]);
+  loadingDays  = signal(false);
+  savingDay    = signal(false);
+  showDayForm  = signal(false);
+  dayExercises = signal<string[]>([]);
+
+  dayNameCtrl      = new FormControl('', Validators.required);
+  newExerciseCtrl  = new FormControl('');
+
+  // ── Lifecycle ─────────────────────────────────────────────────────────────
+
   ngOnInit() {
     this.loadWorkouts(this.today);
+    this.loadDays();
   }
+
+  // ── Log tab methods ───────────────────────────────────────────────────────
 
   loadWorkouts(date: string) {
     this.loadingList.set(true);
     this.svc.list(date).subscribe({
-      next: (res) => {
-        this.workouts.set(res.workouts ?? []);
-        this.loadingList.set(false);
-      },
+      next:  r  => { this.workouts.set(r.workouts ?? []); this.loadingList.set(false); },
       error: () => this.loadingList.set(false),
     });
   }
@@ -77,51 +110,122 @@ export class App implements OnInit {
     if (date) this.loadWorkouts(date);
   }
 
-  submit() {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
+  selectExercise(exercise: string) {
+    this.logForm.patchValue({ exercise });
+  }
+
+  submitLog() {
+    if (this.logForm.invalid) { this.logForm.markAllAsTouched(); return; }
 
     this.submitting.set(true);
-    this.successMessage.set('');
-    this.errorMessage.set('');
+    this.successMsg.set('');
+    this.errorMsg.set('');
 
-    const { exercise, reps, sets, weight, date } = this.form.getRawValue();
+    const { exercise, reps, sets, weight, date } = this.logForm.getRawValue();
     const payload: Record<string, unknown> = { exercise, reps, date };
-    if (sets)   payload['sets']   = sets;
+    if (sets)                              payload['sets']   = sets;
     if (weight !== null && weight !== undefined) payload['weight'] = weight;
 
     this.svc.log(payload as never).subscribe({
-      next: (entry) => {
+      next: entry => {
         this.submitting.set(false);
-        this.successMessage.set(`Logged ${entry.reps} reps of ${entry.exercise}!`);
-        this.form.patchValue({ reps: null, sets: null, weight: null });
-        this.form.get('reps')?.markAsUntouched();
+        this.successMsg.set(`Logged ${entry.reps} reps of ${entry.exercise}!`);
+        this.logForm.patchValue({ reps: null, sets: null, weight: null });
+        this.logForm.get('reps')?.markAsUntouched();
         this.loadWorkouts(date!);
-        setTimeout(() => this.successMessage.set(''), 4000);
+        setTimeout(() => this.successMsg.set(''), 4000);
       },
-      error: (err) => {
+      error: err => {
         this.submitting.set(false);
-        this.errorMessage.set(
-          err?.error?.error ?? 'Failed to log workout. Is the API URL configured?'
-        );
+        this.errorMsg.set(err?.error?.error ?? 'Failed to log. Is the API URL configured?');
       },
     });
   }
 
   deleteEntry(entry: WorkoutEntry) {
-    this.svc.delete(entry.date, entry.workoutId).subscribe({
-      next: () =>
-        this.workouts.update((w) =>
-          w.filter((x) => x.workoutId !== entry.workoutId)
-        ),
-      error: () => this.errorMessage.set('Delete failed.'),
+    this.svc.deleteWorkout(entry.date, entry.workoutId).subscribe({
+      next:  () => this.workouts.update(w => w.filter(x => x.workoutId !== entry.workoutId)),
+      error: () => this.errorMsg.set('Delete failed.'),
     });
   }
 
-  fieldError(name: string): boolean {
-    const c = this.form.get(name);
+  logFieldError(name: string): boolean {
+    const c = this.logForm.get(name);
     return !!(c?.invalid && c.touched);
+  }
+
+  startWorkout(day: WorkoutDay) {
+    this.activeDay.set(day);
+    this.activeTab.set('log');
+  }
+
+  clearActiveDay() {
+    this.activeDay.set(null);
+  }
+
+  // ── Days tab methods ──────────────────────────────────────────────────────
+
+  loadDays() {
+    this.loadingDays.set(true);
+    this.svc.getDays().subscribe({
+      next: r => {
+        this.days.set(r.days ?? []);
+        this.loadingDays.set(false);
+        if ((r.days ?? []).length === 0) this.seedArmDay();
+      },
+      error: () => this.loadingDays.set(false),
+    });
+  }
+
+  private seedArmDay() {
+    this.svc.createDay(ARM_DAY.name, ARM_DAY.exercises).subscribe({
+      next:  day => this.days.set([day]),
+      error: ()  => {},   // API not configured yet — silent
+    });
+  }
+
+  openDayForm() {
+    this.dayNameCtrl.reset();
+    this.dayExercises.set([]);
+    this.newExerciseCtrl.reset();
+    this.showDayForm.set(true);
+  }
+
+  addExerciseToDayForm() {
+    const name = this.newExerciseCtrl.value?.trim();
+    if (!name) return;
+    this.dayExercises.update(list => [...list, name]);
+    this.newExerciseCtrl.reset();
+  }
+
+  removeExerciseFromDayForm(index: number) {
+    this.dayExercises.update(list => list.filter((_, i) => i !== index));
+  }
+
+  saveDay() {
+    const name = this.dayNameCtrl.value?.trim();
+    if (!name || this.dayExercises().length === 0) {
+      this.dayNameCtrl.markAsTouched();
+      return;
+    }
+
+    this.savingDay.set(true);
+    this.svc.createDay(name, this.dayExercises()).subscribe({
+      next: day => {
+        this.days.update(list => [...list, day].sort((a, b) => a.name.localeCompare(b.name)));
+        this.savingDay.set(false);
+        this.showDayForm.set(false);
+      },
+      error: () => this.savingDay.set(false),
+    });
+  }
+
+  deleteDay(dayId: string) {
+    this.svc.deleteDay(dayId).subscribe({
+      next: () => {
+        this.days.update(list => list.filter(d => d.dayId !== dayId));
+        if (this.activeDay()?.dayId === dayId) this.activeDay.set(null);
+      },
+    });
   }
 }

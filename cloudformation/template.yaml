@@ -1,13 +1,14 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >
   WorkoutTracker — API Gateway (REST) + Lambda + DynamoDB.
-  Exposes POST /workouts, GET /workouts/{date}, DELETE /workouts/{date}?id=<workoutId>.
+  Workouts: POST /workouts, GET /workouts/{date}, DELETE /workouts/{date}?id=<workoutId>.
+  Days:     GET /days, POST /days, DELETE /days/{dayId}.
 
 Parameters:
   TableName:
     Type: String
     Default: WorkoutReps
-    Description: DynamoDB table name
+    Description: DynamoDB workouts table name (days table will be <TableName>-Days)
 
   DeploymentBucket:
     Type: String
@@ -48,6 +49,20 @@ Resources:
         - AttributeName: workoutId
           KeyType: RANGE
 
+  WorkoutDaysTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub '${TableName}-Days'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: dayId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: dayId
+          KeyType: HASH
+
   # ── IAM ─────────────────────────────────────────────────────────────────────
 
   LambdaExecutionRole:
@@ -74,6 +89,12 @@ Resources:
                   - dynamodb:Query
                   - dynamodb:DeleteItem
                 Resource: !GetAtt WorkoutRepsTable.Arn
+              - Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                  - dynamodb:Scan
+                  - dynamodb:DeleteItem
+                Resource: !GetAtt WorkoutDaysTable.Arn
 
   # ── Lambda ───────────────────────────────────────────────────────────────────
 
@@ -92,7 +113,8 @@ Resources:
         S3Key: !Ref DeploymentKey
       Environment:
         Variables:
-          TABLE_NAME: !Ref TableName
+          TABLE_NAME:      !Ref TableName
+          DAYS_TABLE_NAME: !Sub '${TableName}-Days'
 
   # ── API Gateway ──────────────────────────────────────────────────────────────
 
@@ -120,6 +142,22 @@ Resources:
       ParentId: !Ref WorkoutsResource
       PathPart: '{date}'
 
+  # /days
+  DaysResource:
+    Type: AWS::ApiGateway::Resource
+    Properties:
+      RestApiId: !Ref WorkoutApi
+      ParentId: !GetAtt WorkoutApi.RootResourceId
+      PathPart: days
+
+  # /days/{dayId}
+  DaysDayIdResource:
+    Type: AWS::ApiGateway::Resource
+    Properties:
+      RestApiId: !Ref WorkoutApi
+      ParentId: !Ref DaysResource
+      PathPart: '{dayId}'
+
   # POST /workouts
   PostWorkoutsMethod:
     Type: AWS::ApiGateway::Method
@@ -135,7 +173,7 @@ Resources:
           - 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FnArn}/invocations'
           - FnArn: !GetAtt WorkoutTrackerFunction.Arn
 
-  # OPTIONS /workouts  (CORS preflight)
+  # OPTIONS /workouts
   OptionsWorkoutsMethod:
     Type: AWS::ApiGateway::Method
     Properties:
@@ -180,7 +218,7 @@ Resources:
           - 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FnArn}/invocations'
           - FnArn: !GetAtt WorkoutTrackerFunction.Arn
 
-  # OPTIONS /workouts/{date}  (CORS preflight)
+  # OPTIONS /workouts/{date}
   OptionsWorkoutsDateMethod:
     Type: AWS::ApiGateway::Method
     Properties:
@@ -195,7 +233,81 @@ Resources:
           - 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FnArn}/invocations'
           - FnArn: !GetAtt WorkoutTrackerFunction.Arn
 
-  # Deployment (re-created on every stack update via a change in logical name)
+  # GET /days
+  GetDaysMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref WorkoutApi
+      ResourceId: !Ref DaysResource
+      HttpMethod: GET
+      AuthorizationType: NONE
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub
+          - 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FnArn}/invocations'
+          - FnArn: !GetAtt WorkoutTrackerFunction.Arn
+
+  # POST /days
+  PostDaysMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref WorkoutApi
+      ResourceId: !Ref DaysResource
+      HttpMethod: POST
+      AuthorizationType: NONE
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub
+          - 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FnArn}/invocations'
+          - FnArn: !GetAtt WorkoutTrackerFunction.Arn
+
+  # OPTIONS /days
+  OptionsDaysMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref WorkoutApi
+      ResourceId: !Ref DaysResource
+      HttpMethod: OPTIONS
+      AuthorizationType: NONE
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub
+          - 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FnArn}/invocations'
+          - FnArn: !GetAtt WorkoutTrackerFunction.Arn
+
+  # DELETE /days/{dayId}
+  DeleteDayMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref WorkoutApi
+      ResourceId: !Ref DaysDayIdResource
+      HttpMethod: DELETE
+      AuthorizationType: NONE
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub
+          - 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FnArn}/invocations'
+          - FnArn: !GetAtt WorkoutTrackerFunction.Arn
+
+  # OPTIONS /days/{dayId}
+  OptionsDaysDayIdMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref WorkoutApi
+      ResourceId: !Ref DaysDayIdResource
+      HttpMethod: OPTIONS
+      AuthorizationType: NONE
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub
+          - 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FnArn}/invocations'
+          - FnArn: !GetAtt WorkoutTrackerFunction.Arn
+
   ApiDeployment:
     Type: AWS::ApiGateway::Deployment
     DependsOn:
@@ -204,6 +316,11 @@ Resources:
       - GetWorkoutsMethod
       - DeleteWorkoutMethod
       - OptionsWorkoutsDateMethod
+      - GetDaysMethod
+      - PostDaysMethod
+      - OptionsDaysMethod
+      - DeleteDayMethod
+      - OptionsDaysDayIdMethod
     Properties:
       RestApiId: !Ref WorkoutApi
 
@@ -214,7 +331,6 @@ Resources:
       DeploymentId: !Ref ApiDeployment
       StageName: !Ref StageName
 
-  # Allow API Gateway to invoke the Lambda
   LambdaInvokePermission:
     Type: AWS::Lambda::Permission
     Properties:
@@ -241,7 +357,13 @@ Outputs:
     Value: !Ref WorkoutTrackerFunction
 
   DynamoTableName:
-    Description: DynamoDB table name
+    Description: DynamoDB workouts table name
     Value: !Ref WorkoutRepsTable
     Export:
       Name: !Sub '${AWS::StackName}-TableName'
+
+  DynamoDaysTableName:
+    Description: DynamoDB days table name
+    Value: !Ref WorkoutDaysTable
+    Export:
+      Name: !Sub '${AWS::StackName}-DaysTableName'
