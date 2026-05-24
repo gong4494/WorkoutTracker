@@ -70,6 +70,20 @@ const EXERCISE_SUGGESTIONS = [
   'Calf Raise', 'Face Pull', 'Cable Fly', 'Pec Deck',
 ];
 
+export interface Theme {
+  id: string;
+  label: string;
+  swatch: string;
+  emoji: string;
+}
+
+export const THEMES: Theme[] = [
+  { id: 'default',    label: 'Default',     swatch: '#22c55e', emoji: '⚡' },
+  { id: 'rustic',     label: 'Rustic',      swatch: '#b45309', emoji: '🪵' },
+  { id: 'futuristic', label: 'Futuristic',  swatch: '#00e5ff', emoji: '🚀' },
+  { id: 'outdoor',    label: 'Outdoor',     swatch: '#16803c', emoji: '🌲' },
+];
+
 function todayISO(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -86,17 +100,30 @@ export class App implements OnInit {
 
   readonly suggestions = EXERCISE_SUGGESTIONS;
   readonly today       = todayISO();
+  readonly themes      = THEMES;
+
+  // ── Theme ─────────────────────────────────────────────────────────────────
+  selectedTheme   = signal<string>(localStorage.getItem('wt-theme') || 'default');
+  showThemePicker = signal(false);
+
+  currentTheme = computed(() => THEMES.find(t => t.id === this.selectedTheme()) ?? THEMES[0]);
+
+  setTheme(id: string) {
+    this.selectedTheme.set(id);
+    localStorage.setItem('wt-theme', id);
+    this.showThemePicker.set(false);
+  }
 
   // ── Tab ───────────────────────────────────────────────────────────────────
   activeTab = signal<'log' | 'days'>('log');
 
   // ── Log tab state ─────────────────────────────────────────────────────────
-  workouts      = signal<WorkoutEntry[]>([]);
-  submitting    = signal(false);
-  loadingList   = signal(false);
-  successMsg    = signal('');
-  errorMsg      = signal('');
-  activeDay     = signal<WorkoutDay | null>(null);
+  workouts    = signal<WorkoutEntry[]>([]);
+  submitting  = signal(false);
+  loadingList = signal(false);
+  successMsg  = signal('');
+  errorMsg    = signal('');
+  activeDay   = signal<WorkoutDay | null>(null);
 
   loggedExercises = computed(() => new Set(this.workouts().map(w => w.exercise)));
   totalReps       = computed(() =>
@@ -125,8 +152,8 @@ export class App implements OnInit {
   showDayForm  = signal(false);
   dayExercises = signal<string[]>([]);
 
-  dayNameCtrl      = new FormControl('', Validators.required);
-  newExerciseCtrl  = new FormControl('');
+  dayNameCtrl     = new FormControl('', Validators.required);
+  newExerciseCtrl = new FormControl('');
 
   // ── Lifecycle ─────────────────────────────────────────────────────────────
 
@@ -163,7 +190,7 @@ export class App implements OnInit {
 
     const { exercise, reps, sets, weight, date } = this.logForm.getRawValue();
     const payload: Record<string, unknown> = { exercise, reps, date };
-    if (sets)                              payload['sets']   = sets;
+    if (sets)                                    payload['sets']   = sets;
     if (weight !== null && weight !== undefined) payload['weight'] = weight;
 
     this.svc.log(payload as never).subscribe({
@@ -199,9 +226,7 @@ export class App implements OnInit {
     this.activeTab.set('log');
   }
 
-  clearActiveDay() {
-    this.activeDay.set(null);
-  }
+  clearActiveDay() { this.activeDay.set(null); }
 
   // ── Days tab methods ──────────────────────────────────────────────────────
 
@@ -225,11 +250,10 @@ export class App implements OnInit {
       this.svc.createDay(seed.name, seed.exercises).subscribe({
         next: day => {
           seeded.push(day);
-          if (++done === seeds.length) {
+          if (++done === seeds.length)
             this.days.set(seeded.sort((a, b) => a.name.localeCompare(b.name)));
-          }
         },
-        error: () => { done++; },   // API not configured yet — silent
+        error: () => { done++; },
       });
     }
   }
@@ -254,10 +278,7 @@ export class App implements OnInit {
 
   saveDay() {
     const name = this.dayNameCtrl.value?.trim();
-    if (!name || this.dayExercises().length === 0) {
-      this.dayNameCtrl.markAsTouched();
-      return;
-    }
+    if (!name || this.dayExercises().length === 0) { this.dayNameCtrl.markAsTouched(); return; }
 
     this.savingDay.set(true);
     this.svc.createDay(name, this.dayExercises()).subscribe({

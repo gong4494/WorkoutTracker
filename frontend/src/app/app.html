@@ -1,4 +1,4 @@
-<div class="layout">
+<div class="layout" [attr.data-theme]="selectedTheme()">
 
   <!-- ── Header ──────────────────────────────────────────────────────────── -->
   <header class="header">
@@ -16,6 +16,35 @@
           (click)="activeTab.set('days')"
         >My Days</button>
       </nav>
+
+      <!-- Theme picker -->
+      <div class="theme-picker">
+        <button
+          class="theme-toggle"
+          (click)="showThemePicker.update(v => !v)"
+          [title]="'Theme: ' + currentTheme().label"
+        >
+          {{ currentTheme().emoji }}
+          <span class="theme-dot" [style.background]="currentTheme().swatch"></span>
+        </button>
+
+        @if (showThemePicker()) {
+          <div class="theme-dropdown">
+            <p class="theme-dropdown-label">Theme</p>
+            @for (t of themes; track t.id) {
+              <button
+                class="theme-option"
+                [class.theme-option-active]="selectedTheme() === t.id"
+                (click)="setTheme(t.id)"
+              >
+                <span class="swatch" [style.background]="t.swatch"></span>
+                <span class="theme-option-text">{{ t.emoji }} {{ t.label }}</span>
+                @if (selectedTheme() === t.id) { <span class="theme-check">✓</span> }
+              </button>
+            }
+          </div>
+        }
+      </div>
     </div>
   </header>
 
