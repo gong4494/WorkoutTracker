@@ -37,12 +37,37 @@ html, body {
   top: 0;
   z-index: 10;
 }
-.header-inner { max-width: 640px; width: 100%; margin: 0 auto; }
+.header-inner {
+  max-width: 800px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
 .logo { font-size: 1.1rem; font-weight: 700; letter-spacing: -.02em; }
+
+/* ── Tab nav ──────────────────────────────────────────────────────────────── */
+.tab-nav { display: flex; gap: .25rem; }
+
+.tab-btn {
+  background: transparent;
+  border: none;
+  color: rgba(255,255,255,.6);
+  font-size: .88rem;
+  font-weight: 600;
+  padding: .35rem .85rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+
+  &:hover     { background: rgba(255,255,255,.1); color: #fff; }
+  &.tab-active { background: rgba(255,255,255,.18); color: #fff; }
+}
 
 .main {
   flex: 1;
-  max-width: 640px;
+  max-width: 800px;
   width: 100%;
   margin: 2rem auto;
   padding: 0 1rem 3rem;
@@ -212,10 +237,182 @@ input[type="date"] {
   td:first-child { font-weight: 600; }
 }
 
+/* ── Day banner ───────────────────────────────────────────────────────────── */
+.day-banner {
+  border-left: 4px solid var(--accent);
+}
+
+.day-banner-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: .85rem;
+}
+
+.day-banner-title {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+/* ── Exercise chips ───────────────────────────────────────────────────────── */
+.chips { display: flex; flex-wrap: wrap; gap: .45rem; }
+
+.chip {
+  padding: .35rem .75rem;
+  border: 1.5px solid var(--border);
+  border-radius: 99px;
+  background: #fff;
+  font-size: .82rem;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--text);
+  transition: border-color .15s, background .15s, color .15s;
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+
+  &:hover           { border-color: var(--accent); color: var(--accent-dark); }
+  &.chip-done       { background: #dcfce7; border-color: var(--accent); color: #15803d; }
+}
+
+.chip-check { font-size: .75rem; }
+
+/* ── Days grid ────────────────────────────────────────────────────────────── */
+.days-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.day-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.35rem;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: .85rem;
+}
+
+.day-card-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.day-card-exercises {
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: .3rem;
+
+  li {
+    font-size: .85rem;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+}
+
+.day-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: .5rem;
+  border-top: 1px solid var(--border);
+}
+
+.btn-sm { padding: .45rem .9rem !important; font-size: .85rem !important; width: auto !important; }
+
+/* ── New Day form ─────────────────────────────────────────────────────────── */
+.add-exercise-row {
+  display: flex;
+  gap: .5rem;
+
+  input { flex: 1; }
+}
+
+.btn-add {
+  padding: .6rem 1rem;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: .9rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover { background: var(--accent-dark); }
+}
+
+.exercise-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+  margin-top: .25rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: .4rem .65rem;
+    background: #f8fafc;
+    border-radius: 6px;
+    font-size: .88rem;
+    border: 1px solid var(--border);
+  }
+}
+
+.btn-row {
+  display: flex;
+  gap: .75rem;
+  margin-top: .25rem;
+}
+
 /* ── Misc ─────────────────────────────────────────────────────────────────── */
 .muted { color: var(--muted); font-size: .9rem; padding: .5rem 0; }
+
+.btn-link {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: .82rem;
+  cursor: pointer;
+  text-decoration: underline;
+
+  &:hover { color: var(--danger); }
+}
+
+.btn-outline {
+  background: transparent;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: .9rem;
+  font-weight: 600;
+  padding: .55rem 1.25rem;
+  cursor: pointer;
+  transition: border-color .15s;
+
+  &:hover { border-color: var(--accent); color: var(--accent-dark); }
+}
+
+.empty-state {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
 
 @media (max-width: 480px) {
   .field-row { grid-template-columns: 1fr; }
   .card { padding: 1.25rem; }
+  .days-grid { grid-template-columns: 1fr; }
 }

@@ -29,10 +29,19 @@ export interface LogPayload {
   date?: string;
 }
 
+export interface WorkoutDay {
+  dayId: string;
+  name: string;
+  exercises: string[];
+  createdAt: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class WorkoutService {
   private http = inject(HttpClient);
   private base = environment.apiBaseUrl;
+
+  // ── Workouts ────────────────────────────────────────────────────────────────
 
   log(payload: LogPayload): Observable<WorkoutEntry> {
     return this.http.post<WorkoutEntry>(`${this.base}/workouts`, payload);
@@ -42,9 +51,23 @@ export class WorkoutService {
     return this.http.get<WorkoutLog>(`${this.base}/workouts/${date}`);
   }
 
-  delete(date: string, workoutId: string): Observable<unknown> {
+  deleteWorkout(date: string, workoutId: string): Observable<unknown> {
     return this.http.delete(
       `${this.base}/workouts/${date}?id=${encodeURIComponent(workoutId)}`
     );
+  }
+
+  // ── Days ────────────────────────────────────────────────────────────────────
+
+  getDays(): Observable<{ days: WorkoutDay[] }> {
+    return this.http.get<{ days: WorkoutDay[] }>(`${this.base}/days`);
+  }
+
+  createDay(name: string, exercises: string[]): Observable<WorkoutDay> {
+    return this.http.post<WorkoutDay>(`${this.base}/days`, { name, exercises });
+  }
+
+  deleteDay(dayId: string): Observable<unknown> {
+    return this.http.delete(`${this.base}/days/${encodeURIComponent(dayId)}`);
   }
 }
