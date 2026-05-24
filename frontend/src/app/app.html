@@ -1,0 +1,162 @@
+<div class="layout">
+
+  <!-- ── Header ─────────────────────────────────────────────── -->
+  <header class="header">
+    <div class="header-inner">
+      <span class="logo">💪 Workout Tracker</span>
+    </div>
+  </header>
+
+  <!-- ── Main ───────────────────────────────────────────────── -->
+  <main class="main">
+
+    <!-- Log form card -->
+    <section class="card">
+      <h2 class="card-title">Log a Set</h2>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="form">
+
+        <!-- Routine -->
+        <div class="field">
+          <label for="exercise">Routine</label>
+          <input
+            id="exercise"
+            type="text"
+            formControlName="exercise"
+            list="routines-list"
+            placeholder="e.g. Bench Press"
+            autocomplete="off"
+            [class.error]="fieldError('exercise')"
+          />
+          <datalist id="routines-list">
+            @for (r of routines; track r) {
+              <option [value]="r"></option>
+            }
+          </datalist>
+          @if (fieldError('exercise')) {
+            <span class="hint error-hint">Routine is required.</span>
+          }
+        </div>
+
+        <!-- Reps + Sets row -->
+        <div class="field-row">
+          <div class="field">
+            <label for="reps">Reps</label>
+            <input
+              id="reps"
+              type="number"
+              formControlName="reps"
+              min="1"
+              placeholder="20"
+              [class.error]="fieldError('reps')"
+            />
+            @if (fieldError('reps')) {
+              <span class="hint error-hint">Enter at least 1 rep.</span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="sets">Sets <span class="optional">(optional)</span></label>
+            <input
+              id="sets"
+              type="number"
+              formControlName="sets"
+              min="1"
+              placeholder="3"
+            />
+          </div>
+        </div>
+
+        <!-- Weight -->
+        <div class="field">
+          <label for="weight">Weight <span class="optional">(kg, optional)</span></label>
+          <input
+            id="weight"
+            type="number"
+            formControlName="weight"
+            min="0"
+            step="0.5"
+            placeholder="80"
+          />
+        </div>
+
+        <!-- Date -->
+        <div class="field">
+          <label for="date">Date</label>
+          <input
+            id="date"
+            type="date"
+            formControlName="date"
+            (change)="onDateChange($event)"
+          />
+        </div>
+
+        <!-- Feedback -->
+        @if (successMessage()) {
+          <div class="alert success">{{ successMessage() }}</div>
+        }
+        @if (errorMessage()) {
+          <div class="alert error">{{ errorMessage() }}</div>
+        }
+
+        <!-- Submit -->
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="submitting()"
+        >
+          @if (submitting()) { Saving… } @else { Log Set }
+        </button>
+
+      </form>
+    </section>
+
+    <!-- Today's log card -->
+    <section class="card">
+      <div class="card-title-row">
+        <h2 class="card-title">{{ displayDate() }}</h2>
+        @if (workouts().length > 0) {
+          <span class="badge">{{ totalReps() }} total reps</span>
+        }
+      </div>
+
+      @if (loadingList()) {
+        <p class="muted">Loading…</p>
+      } @else if (workouts().length === 0) {
+        <p class="muted">No sets logged yet for this day.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>Exercise</th>
+                <th>Reps</th>
+                <th>Sets</th>
+                <th>Weight</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (w of workouts(); track w.workoutId) {
+                <tr>
+                  <td>{{ w.exercise }}</td>
+                  <td>{{ w.reps }}</td>
+                  <td>{{ w.sets ?? '—' }}</td>
+                  <td>{{ w.weight != null ? (w.weight + ' kg') : '—' }}</td>
+                  <td>
+                    <button
+                      class="btn-delete"
+                      title="Delete"
+                      (click)="deleteEntry(w)"
+                    >✕</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+  </main>
+</div>
