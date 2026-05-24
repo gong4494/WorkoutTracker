@@ -67,3 +67,72 @@ node index.js delete --date 2026-05-24 --id "1748123456789#Push-ups"
 | `DYNAMODB_TABLE`  | `WorkoutReps`| DynamoDB table name                |
 
 Copy `.env.example` to `.env` to override defaults.
+
+---
+
+## REST API (API Gateway + Lambda + CloudFormation)
+
+### Architecture
+
+```
+Client
+  └─▶ API Gateway (REST)   /workouts, /workouts/{date}
+          └─▶ Lambda        handler.js  (Node.js 18.x)
+                  └─▶ DynamoDB          WorkoutReps table
+```
+
+### Endpoints
+
+| Method   | Path                      | Body / Query                          | Description           |
+|----------|---------------------------|---------------------------------------|-----------------------|
+| `POST`   | `/workouts`               | JSON body (see below)                 | Log a workout         |
+| `GET`    | `/workouts/{date}`        | —                                     | List workouts for day |
+| `DELETE` | `/workouts/{date}?id=...` | `id` = workoutId from a previous POST | Delete an entry       |
+
+**POST body fields:**
+
+| Field      | Type   | Required | Description                     |
+|------------|--------|----------|---------------------------------|
+| `exercise` | string | yes      | Exercise name, e.g. "Push-ups"  |
+| `reps`     | number | yes      | Number of reps                  |
+| `sets`     | number | no       | Number of sets                  |
+| `weight`   | number | no       | Weight in kg                    |
+| `notes`    | string | no       | Free-form notes                 |
+| `date`     | string | no       | `YYYY-MM-DD` (defaults to today)|
+
+### Deploy
+
+```bash
+# 1. Set required variables
+export DEPLOY_S3_BUCKET=my-deployment-bucket   # must be globally unique
+export AWS_PROFILE=default
+export AWS_REGION=us-east-1
+
+# 2. Run the deploy script (creates bucket if needed, packages Lambda, deploys stack)
+./deploy.sh
+```
+
+The script prints the API base URL and example `curl` commands when complete.
+
+### Re-deploy after Lambda changes
+
+```bash
+./deploy.sh   # packages, uploads, and updates the stack
+```
+
+### Delete the stack
+
+```bash
+aws cloudformation delete-stack --stack-name workout-tracker --region us-east-1
+```
+
+> The DynamoDB table has `DeletionPolicy: Retain` — it is **not** deleted with the stack.
+
+### CloudFormation parameters
+
+| Parameter          | Default               | Description                        |
+|--------------------|-----------------------|------------------------------------|
+| `TableName`        | `WorkoutReps`         | DynamoDB table name                |
+| `DeploymentBucket` | *(required)*          | S3 bucket for Lambda ZIP           |
+| `DeploymentKey`    | `workout-tracker-lambda.zip` | S3 object key             |
+| `StageName`        | `prod`                | API Gateway stage                  |

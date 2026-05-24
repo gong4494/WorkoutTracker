@@ -1,0 +1,247 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  WorkoutTracker — API Gateway (REST) + Lambda + DynamoDB.
+  Exposes POST /workouts, GET /workouts/{date}, DELETE /workouts/{date}?id=<workoutId>.
+
+Parameters:
+  TableName:
+    Type: String
+    Default: WorkoutReps
+    Description: DynamoDB table name
+
+  DeploymentBucket:
+    Type: String
+    Description: S3 bucket that holds the Lambda ZIP (created by deploy.sh)
+
+  DeploymentKey:
+    Type: String
+    Default: workout-tracker-lambda.zip
+    Description: S3 object key for the Lambda ZIP
+
+  StageName:
+    Type: String
+    Default: prod
+    AllowedValues: [prod, staging, dev]
+    Description: API Gateway deployment stage
+
+# ─── Resources ─────────────────────────────────────────────────────────────────
+
+Resources:
+
+  # ── DynamoDB ────────────────────────────────────────────────────────────────
+
+  WorkoutRepsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Ref TableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: date
+          AttributeType: S
+        - AttributeName: workoutId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: date
+          KeyType: HASH
+        - AttributeName: workoutId
+          KeyType: RANGE
+
+  # ── IAM ─────────────────────────────────────────────────────────────────────
+
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${AWS::StackName}-lambda-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: DynamoDBAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                  - dynamodb:Query
+                  - dynamodb:DeleteItem
+                Resource: !GetAtt WorkoutRepsTable.Arn
+
+  # ── Lambda ───────────────────────────────────────────────────────────────────
+
+  WorkoutTrackerFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-handler'
+      Description: Handles all WorkoutTracker API routes
+      Runtime: nodejs18.x
+      Handler: handler.handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Timeout: 15
+      MemorySize: 256
+      Code:
+        S3Bucket: !Ref DeploymentBucket
+        S3Key: !Ref DeploymentKey
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref TableName
+
+  # ── API Gateway ──────────────────────────────────────────────────────────────
+
+  WorkoutApi:
+    Type: AWS::ApiGateway::RestApi
+    Properties:
+      Name: !Sub '${AWS::StackName}-api'
+      Description: RESTful API for WorkoutTracker
+      EndpointConfiguration:
+        Types: [REGIONAL]
+
+  # /workouts
+  WorkoutsResource:
+    Type: AWS::ApiGateway::Resource
+    Properties:
+      RestApiId: !Ref WorkoutApi
+      ParentId: !GetAtt WorkoutApi.RootResourceId
+      PathPart: workouts
+
+  # /workouts/{date}
+  WorkoutsDateResource:
+    Type: AWS::ApiGateway::Resource
+    Properties:
+      RestApiId: !Ref WorkoutApi
+      ParentId: !Ref WorkoutsResource
+      PathPart: '{date}'
+
+  # POST /workouts
+  PostWorkoutsMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref WorkoutApi
+      ResourceId: !Ref WorkoutsResource
+      HttpMethod: POST
+      AuthorizationType: NONE
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub
+          - 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FnArn}/invocations'
+          - FnArn: !GetAtt WorkoutTrackerFunction.Arn
+
+  # OPTIONS /workouts  (CORS preflight)
+  OptionsWorkoutsMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref WorkoutApi
+      ResourceId: !Ref WorkoutsResource
+      HttpMethod: OPTIONS
+      AuthorizationType: NONE
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub
+          - 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FnArn}/invocations'
+          - FnArn: !GetAtt WorkoutTrackerFunction.Arn
+
+  # GET /workouts/{date}
+  GetWorkoutsMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref WorkoutApi
+      ResourceId: !Ref WorkoutsDateResource
+      HttpMethod: GET
+      AuthorizationType: NONE
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub
+          - 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FnArn}/invocations'
+          - FnArn: !GetAtt WorkoutTrackerFunction.Arn
+
+  # DELETE /workouts/{date}?id=<workoutId>
+  DeleteWorkoutMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref WorkoutApi
+      ResourceId: !Ref WorkoutsDateResource
+      HttpMethod: DELETE
+      AuthorizationType: NONE
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub
+          - 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FnArn}/invocations'
+          - FnArn: !GetAtt WorkoutTrackerFunction.Arn
+
+  # OPTIONS /workouts/{date}  (CORS preflight)
+  OptionsWorkoutsDateMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref WorkoutApi
+      ResourceId: !Ref WorkoutsDateResource
+      HttpMethod: OPTIONS
+      AuthorizationType: NONE
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub
+          - 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${FnArn}/invocations'
+          - FnArn: !GetAtt WorkoutTrackerFunction.Arn
+
+  # Deployment (re-created on every stack update via a change in logical name)
+  ApiDeployment:
+    Type: AWS::ApiGateway::Deployment
+    DependsOn:
+      - PostWorkoutsMethod
+      - OptionsWorkoutsMethod
+      - GetWorkoutsMethod
+      - DeleteWorkoutMethod
+      - OptionsWorkoutsDateMethod
+    Properties:
+      RestApiId: !Ref WorkoutApi
+
+  ApiStage:
+    Type: AWS::ApiGateway::Stage
+    Properties:
+      RestApiId: !Ref WorkoutApi
+      DeploymentId: !Ref ApiDeployment
+      StageName: !Ref StageName
+
+  # Allow API Gateway to invoke the Lambda
+  LambdaInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt WorkoutTrackerFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:apigateway:${AWS::Region}::/restapis/${WorkoutApi}/*'
+
+# ─── Outputs ────────────────────────────────────────────────────────────────────
+
+Outputs:
+  ApiBaseUrl:
+    Description: Base URL for the WorkoutTracker REST API
+    Value: !Sub 'https://${WorkoutApi}.execute-api.${AWS::Region}.amazonaws.com/${StageName}'
+    Export:
+      Name: !Sub '${AWS::StackName}-ApiBaseUrl'
+
+  ApiId:
+    Description: API Gateway REST API ID
+    Value: !Ref WorkoutApi
+
+  LambdaFunctionName:
+    Description: Lambda function name
+    Value: !Ref WorkoutTrackerFunction
+
+  DynamoTableName:
+    Description: DynamoDB table name
+    Value: !Ref WorkoutRepsTable
+    Export:
+      Name: !Sub '${AWS::StackName}-TableName'
