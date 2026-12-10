@@ -686,10 +686,67 @@ input[type="date"] {
   gap: 1rem;
 }
 
+/* ── Compact card & day row ───────────────────────────────────────────────── */
+.card.compact { padding: 1rem 1.25rem; }
+
+.day-row {
+  display: flex;
+  align-items: flex-end;
+  gap: .75rem;
+  .field.no-margin { flex: 1; gap: .3rem; }
+}
+
+select {
+  width: 100%;
+  padding: .6rem .85rem;
+  border: 1.5px solid var(--border);
+  border-radius: calc(var(--radius) - 4px);
+  font-size: .95rem;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--input-bg);
+  transition: border-color .15s;
+  outline: none;
+  cursor: pointer;
+
+  &:focus { border-color: var(--accent); }
+}
+
+.layout[data-theme="outdoor"] select { border-radius: 99px; padding-left: 1.1rem; }
+.layout[data-theme="futuristic"] select:focus { box-shadow: 0 0 0 3px rgba(0,229,255,.12); }
+
+/* ── Exercise chips (new) ─────────────────────────────────────────────────── */
+.chips-label {
+  font-size: .75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+  margin-bottom: .5rem;
+}
+
+.chip.chip-active {
+  background: var(--chip-done-bg);
+  border-color: var(--accent);
+  color: var(--chip-done-color);
+  font-weight: 600;
+}
+
+/* ── Sheet setup card ─────────────────────────────────────────────────────── */
+.sheet-setup p.muted { line-height: 1.6; margin-bottom: 1rem; }
+
+/* ── Small icon button ────────────────────────────────────────────────────── */
+.btn-link.small {
+  font-size: 1.1rem;
+  text-decoration: none;
+  opacity: .6;
+  padding: .4rem;
+
+  &:hover { opacity: 1; color: var(--text); }
+}
+
 @media (max-width: 480px) {
   .field-row  { grid-template-columns: 1fr; }
   .card       { padding: 1.25rem; }
   .days-grid  { grid-template-columns: 1fr; }
-  .tab-nav    { gap: 0; }
-  .tab-btn    { padding: .35rem .6rem; font-size: .8rem; }
 }

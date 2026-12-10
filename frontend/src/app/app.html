@@ -1,44 +1,24 @@
 <div class="layout" [attr.data-theme]="selectedTheme()">
 
-  <!-- ── Header ──────────────────────────────────────────────────────────── -->
+  <!-- Header -->
   <header class="header">
     <div class="header-inner">
       <span class="logo">💪 Workout Tracker</span>
-      <nav class="tab-nav">
-        <button
-          class="tab-btn"
-          [class.tab-active]="activeTab() === 'log'"
-          (click)="activeTab.set('log')"
-        >Log</button>
-        <button
-          class="tab-btn"
-          [class.tab-active]="activeTab() === 'days'"
-          (click)="activeTab.set('days')"
-        >My Days</button>
-      </nav>
 
       <!-- Theme picker -->
       <div class="theme-picker">
-        <button
-          class="theme-toggle"
-          (click)="showThemePicker.update(v => !v)"
-          [title]="'Theme: ' + currentTheme().label"
-        >
-          {{ currentTheme().emoji }}
-          <span class="theme-dot" [style.background]="currentTheme().swatch"></span>
+        <button class="theme-toggle" (click)="showThemePicker.update(v => !v)"
+          [title]="'Theme: ' + currentTheme().label">
+          {{ currentTheme().icon }}
         </button>
-
         @if (showThemePicker()) {
           <div class="theme-dropdown">
             <p class="theme-dropdown-label">Theme</p>
             @for (t of themes; track t.id) {
-              <button
-                class="theme-option"
+              <button class="theme-option"
                 [class.theme-option-active]="selectedTheme() === t.id"
-                (click)="setTheme(t.id)"
-              >
-                <span class="swatch" [style.background]="t.swatch"></span>
-                <span class="theme-option-text">{{ t.emoji }} {{ t.label }}</span>
+                (click)="setTheme(t.id)">
+                {{ t.icon }} {{ t.label }}
                 @if (selectedTheme() === t.id) { <span class="theme-check">✓</span> }
               </button>
             }
@@ -48,31 +28,61 @@
     </div>
   </header>
 
-  <!-- ── Main ────────────────────────────────────────────────────────────── -->
   <main class="main">
 
-    <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <!--  LOG TAB                                                           -->
-    <!-- ═══════════════════════════════════════════════════════════════════ -->
-    @if (activeTab() === 'log') {
+    <!-- Sheet config -->
+    @if (!savedSheetId()) {
+      <section class="card sheet-setup">
+        <h2 class="card-title">Connect your Google Sheet</h2>
+        <p class="muted">
+          Create a public Google Sheet with two columns:<br>
+          <strong>Column A: Day Name</strong> &nbsp;|&nbsp; <strong>Column B: Exercise</strong><br>
+          (one exercise per row, repeat the day name for each exercise)
+        </p>
+        <div class="field">
+          <label for="sheet-url">Google Sheet URL</label>
+          <input id="sheet-url" type="text" placeholder="https://docs.google.com/spreadsheets/d/..."
+            [ngModel]="sheetUrlInput()" (ngModelChange)="sheetUrlInput.set($event)" />
+        </div>
+        @if (sheetError()) { <div class="alert error">{{ sheetError() }}</div> }
+        <button class="btn-primary" [disabled]="loading()" (click)="saveSheet()">
+          @if (loading()) { Loading… } @else { Load Sheet }
+        </button>
+      </section>
+    } @else {
 
-      <!-- Active day banner + exercise chips -->
-      @if (activeDay()) {
-        <section class="card day-banner">
-          <div class="day-banner-row">
-            <span class="day-banner-title">{{ activeDay()!.name }}</span>
-            <button class="btn-link" (click)="clearActiveDay()">Clear</button>
+      <!-- Day selector -->
+      <section class="card compact">
+        <div class="day-row">
+          <div class="field no-margin">
+            <label for="day-select">Workout Day</label>
+            @if (loading()) {
+              <p class="muted">Loading…</p>
+            } @else if (days().length === 0) {
+              <p class="muted alert error">{{ sheetError() || 'No days found in sheet.' }}</p>
+            } @else {
+              <select id="day-select"
+                [ngModel]="selectedDayName()"
+                (ngModelChange)="selectedDayName.set($event)">
+                @for (d of days(); track d.name) {
+                  <option [value]="d.name">{{ d.name }}</option>
+                }
+              </select>
+            }
           </div>
+          <button class="btn-link small" (click)="clearSheet()" title="Change sheet">⚙</button>
+        </div>
+      </section>
+
+      <!-- Exercise chips -->
+      @if (selectedDay()) {
+        <section class="card compact">
+          <p class="chips-label">Tap to fill exercise</p>
           <div class="chips">
-            @for (e of activeDay()!.exercises; track e) {
-              <button
-                class="chip"
-                [class.chip-done]="loggedExercises().has(e)"
-                (click)="selectExercise(e)"
-              >
-                @if (loggedExercises().has(e)) { <span class="chip-check">✓</span> }
-                {{ e }}
-              </button>
+            @for (e of selectedDay()!.exercises; track e) {
+              <button class="chip"
+                [class.chip-active]="exercise() === e"
+                (click)="selectExercise(e)">{{ e }}</button>
             }
           </div>
         </section>
@@ -81,105 +91,54 @@
       <!-- Log form -->
       <section class="card">
         <h2 class="card-title">Log a Set</h2>
-
-        <form [formGroup]="logForm" (ngSubmit)="submitLog()" novalidate class="form">
-
-          <!-- Exercise -->
+        <div class="form">
           <div class="field">
             <label for="exercise">Exercise</label>
-            <input
-              id="exercise"
-              type="text"
-              formControlName="exercise"
-              list="exercise-list"
-              placeholder="e.g. Bench Press"
-              autocomplete="off"
-              [class.error]="logFieldError('exercise')"
-            />
-            <datalist id="exercise-list">
-              @for (s of suggestions; track s) {
-                <option [value]="s"></option>
-              }
-            </datalist>
-            @if (logFieldError('exercise')) {
-              <span class="hint error-hint">Exercise is required.</span>
-            }
+            <input id="exercise" type="text" placeholder="Exercise name"
+              [ngModel]="exercise()" (ngModelChange)="exercise.set($event)" />
           </div>
-
-          <!-- Reps + Sets -->
           <div class="field-row">
             <div class="field">
               <label for="reps">Reps</label>
-              <input
-                id="reps"
-                type="number"
-                formControlName="reps"
-                min="1"
-                placeholder="12"
-                [class.error]="logFieldError('reps')"
-              />
-              @if (logFieldError('reps')) {
-                <span class="hint error-hint">Min 1 rep.</span>
-              }
+              <input id="reps" type="number" min="1" placeholder="12"
+                [ngModel]="reps()" (ngModelChange)="reps.set($event ? +$event : null)" />
             </div>
             <div class="field">
-              <label for="sets">Sets <span class="optional">(optional)</span></label>
-              <input id="sets" type="number" formControlName="sets" min="1" placeholder="3" />
+              <label for="weight">Weight <span class="optional">(optional)</span></label>
+              <input id="weight" type="text" placeholder="80 kg"
+                [ngModel]="weight()" (ngModelChange)="weight.set($event)" />
             </div>
           </div>
-
-          <!-- Weight -->
           <div class="field">
-            <label for="weight">Weight <span class="optional">(kg, optional)</span></label>
-            <input id="weight" type="number" formControlName="weight" min="0" step="0.5" placeholder="80" />
+            <label for="log-date">Date</label>
+            <input id="log-date" type="date"
+              [ngModel]="logDate()" (ngModelChange)="onDateChange($event)" />
           </div>
-
-          <!-- Date -->
-          <div class="field">
-            <label for="date">Date</label>
-            <input id="date" type="date" formControlName="date" (change)="onDateChange($event)" />
-          </div>
-
-          @if (successMsg()) { <div class="alert success">{{ successMsg() }}</div> }
-          @if (errorMsg())   { <div class="alert error">{{ errorMsg() }}</div>   }
-
-          <button type="submit" class="btn-primary" [disabled]="submitting()">
-            @if (submitting()) { Saving… } @else { Log Set }
+          <button class="btn-primary" [disabled]="!exercise() || !reps()" (click)="logSet()">
+            Log Set
           </button>
-        </form>
+        </div>
       </section>
 
       <!-- Today's log -->
       <section class="card">
-        <div class="card-title-row">
-          <h2 class="card-title">{{ displayDate() }}</h2>
-          @if (workouts().length > 0) {
-            <span class="badge">{{ totalReps() }} total reps</span>
-          }
-        </div>
-
-        @if (loadingList()) {
-          <p class="muted">Loading…</p>
-        } @else if (workouts().length === 0) {
-          <p class="muted">No sets logged yet for this day.</p>
+        <h2 class="card-title">{{ displayDate() }}</h2>
+        @if (log().length === 0) {
+          <p class="muted">No sets logged yet.</p>
         } @else {
           <div class="table-wrap">
             <table class="log-table">
               <thead>
-                <tr>
-                  <th>Exercise</th><th>Reps</th><th>Sets</th><th>Weight</th><th></th>
-                </tr>
+                <tr><th>Exercise</th><th>Reps</th><th>Weight</th><th>Time</th><th></th></tr>
               </thead>
               <tbody>
-                @for (w of workouts(); track w.workoutId) {
+                @for (e of log(); track e.id) {
                   <tr>
-                    <td>{{ w.exercise }}</td>
-                    <td>{{ w.reps }}</td>
-                    <td>{{ w.sets ?? '—' }}</td>
-                    <td>{{ w.weight != null ? (w.weight + ' kg') : '—' }}</td>
-                    <td>
-                      <button class="btn-delete" title="Delete" (click)="deleteEntry(w)">✕</button>
-                    </td>
+                    <td>{{ e.exercise }}</td>
+                    <td>{{ e.reps }}</td>
+                    <td>{{ e.weight }}</td>
+                    <td class="muted">{{ e.ts }}</td>
+                    <td><button class="btn-delete" (click)="deleteEntry(e.id)">✕</button></td>
                   </tr>
                 }
               </tbody>
@@ -187,112 +146,6 @@
           </div>
         }
       </section>
-    }
-
-    <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <!--  MY DAYS TAB                                                       -->
-    <!-- ═══════════════════════════════════════════════════════════════════ -->
-    @if (activeTab() === 'days') {
-
-      <!-- New day form -->
-      @if (showDayForm()) {
-        <section class="card">
-          <h2 class="card-title">New Day</h2>
-
-          <div class="form">
-            <!-- Day name -->
-            <div class="field">
-              <label>Day Name</label>
-              <input
-                type="text"
-                [formControl]="dayNameCtrl"
-                placeholder="e.g. Leg Day"
-                [class.error]="dayNameCtrl.invalid && dayNameCtrl.touched"
-              />
-              @if (dayNameCtrl.invalid && dayNameCtrl.touched) {
-                <span class="hint error-hint">Name is required.</span>
-              }
-            </div>
-
-            <!-- Add exercise -->
-            <div class="field">
-              <label>Exercises</label>
-              <div class="add-exercise-row">
-                <input
-                  type="text"
-                  [formControl]="newExerciseCtrl"
-                  list="exercise-list"
-                  placeholder="Exercise name"
-                  autocomplete="off"
-                  (keyup.enter)="addExerciseToDayForm()"
-                />
-                <button type="button" class="btn-add" (click)="addExerciseToDayForm()">Add</button>
-              </div>
-            </div>
-
-            <!-- Exercise list -->
-            @if (dayExercises().length > 0) {
-              <ul class="exercise-list">
-                @for (e of dayExercises(); track $index; let i = $index) {
-                  <li>
-                    <span>{{ i + 1 }}. {{ e }}</span>
-                    <button class="btn-delete" (click)="removeExerciseFromDayForm(i)">✕</button>
-                  </li>
-                }
-              </ul>
-            } @else {
-              <p class="muted" style="font-size:.85rem">No exercises added yet.</p>
-            }
-
-            <div class="btn-row">
-              <button
-                type="button"
-                class="btn-primary"
-                [disabled]="savingDay()"
-                (click)="saveDay()"
-              >
-                @if (savingDay()) { Saving… } @else { Save Day }
-              </button>
-              <button type="button" class="btn-outline" (click)="showDayForm.set(false)">Cancel</button>
-            </div>
-          </div>
-        </section>
-      }
-
-      <!-- Days grid -->
-      @if (loadingDays()) {
-        <p class="muted" style="text-align:center;padding:2rem">Loading days…</p>
-      } @else if (days().length === 0 && !showDayForm()) {
-        <div class="empty-state">
-          <p>No workout days yet.</p>
-          <button class="btn-primary" style="width:auto;padding:.6rem 1.5rem" (click)="openDayForm()">
-            Create First Day
-          </button>
-        </div>
-      } @else {
-        <div class="days-grid">
-          @for (day of days(); track day.dayId) {
-            <div class="day-card">
-              <h3 class="day-card-name">{{ day.name }}</h3>
-              <ol class="day-card-exercises">
-                @for (e of day.exercises; track e) {
-                  <li>{{ e }}</li>
-                }
-              </ol>
-              <div class="day-card-actions">
-                <button class="btn-primary btn-sm" (click)="startWorkout(day)">
-                  ▶ Start Workout
-                </button>
-                <button class="btn-delete" title="Delete day" (click)="deleteDay(day.dayId)">✕</button>
-              </div>
-            </div>
-          }
-        </div>
-
-        <div style="text-align:center;margin-top:.5rem">
-          <button class="btn-outline" (click)="openDayForm()">+ New Day</button>
-        </div>
-      }
     }
 
   </main>
