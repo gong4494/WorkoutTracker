@@ -743,6 +743,48 @@ select {
 /* ── Sheet setup card ─────────────────────────────────────────────────────── */
 .sheet-setup p.muted { line-height: 1.6; margin-bottom: 1rem; }
 
+.setup-steps {
+  margin: 1rem 0;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 4px);
+  padding: .75rem 1rem;
+  font-size: .88rem;
+  color: var(--muted);
+
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--text);
+    list-style: none;
+    &::before { content: '▶ '; font-size: .7rem; }
+  }
+
+  &[open] summary::before { content: '▼ '; }
+
+  ol { margin: .75rem 0 .5rem 1.2rem; line-height: 1.8; }
+}
+
+.code-block {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: .75rem 1rem;
+  font-size: .78rem;
+  font-family: 'Courier New', monospace;
+  line-height: 1.6;
+  overflow-x: auto;
+  white-space: pre;
+  color: var(--text);
+  margin: .5rem 0;
+}
+
+.card-title-row .btn-link {
+  font-size: .85rem;
+  text-decoration: none;
+  opacity: .6;
+  &:hover { opacity: 1; }
+}
+
 /* ── Small icon button ────────────────────────────────────────────────────── */
 .btn-link.small {
   font-size: 1.1rem;

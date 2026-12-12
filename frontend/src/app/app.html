@@ -4,8 +4,6 @@
   <header class="header">
     <div class="header-inner">
       <span class="logo">💪 Workout Tracker</span>
-
-      <!-- Theme picker -->
       <div class="theme-picker">
         <button class="theme-toggle" (click)="showThemePicker.update(v => !v)"
           [title]="'Theme: ' + currentTheme().label">
@@ -30,72 +28,70 @@
 
   <main class="main">
 
-    <!-- Sheet config -->
-    @if (!savedSheetId()) {
+    <!-- Setup -->
+    @if (showSetup()) {
       <section class="card sheet-setup">
         <h2 class="card-title">Connect your Google Sheet</h2>
-        <p class="muted">
-          Create a public Google Sheet with these columns:<br>
-          <strong>A: Day</strong> &nbsp;|&nbsp;
-          <strong>B: Exercise</strong> &nbsp;|&nbsp;
-          <strong>C: Reps</strong> &nbsp;|&nbsp;
-          <strong>D: Weight</strong> &nbsp;|&nbsp;
-          <strong>E: Note</strong><br>
-          Columns C–E are optional. One exercise per row.
-        </p>
-        <div class="field">
-          <label for="sheet-url">Google Sheet URL</label>
-          <input id="sheet-url" type="text" placeholder="https://docs.google.com/spreadsheets/d/..."
-            [ngModel]="sheetUrlInput()" (ngModelChange)="sheetUrlInput.set($event)" />
+
+        <p class="muted">Your sheet will store every set you log. Columns: <strong>Date | Exercise | Reps | Weight | Note</strong></p>
+
+        <details class="setup-steps">
+          <summary>How to set up (one time)</summary>
+          <ol>
+            <li>Open your Google Sheet → <strong>Extensions → Apps Script</strong></li>
+            <li>Paste this code and click <strong>Save</strong>:</li>
+          </ol>
+          <pre class="code-block">function doGet(e) &#123;
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var rows = sheet.getDataRange().getValues();
+  var date = e.parameter.date || '';
+  var result = [];
+  for (var i = 0; i &lt; rows.length; i++) &#123;
+    var r = rows[i];
+    if (String(r[0]) === 'Date') continue;
+    if (!date || String(r[0]) === date)
+      result.push(&#123;date:r[0],exercise:r[1],reps:r[2],weight:r[3],note:r[4]&#125;);
+  &#125;
+  return ContentService.createTextOutput(JSON.stringify(result))
+    .setMimeType(ContentService.MimeType.JSON);
+&#125;
+
+function doPost(e) &#123;
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var d = JSON.parse(e.postData.contents);
+  sheet.appendRow([d.date, d.exercise, d.reps, d.weight, d.note]);
+  return ContentService.createTextOutput('&#123;"ok":true&#125;')
+    .setMimeType(ContentService.MimeType.JSON);
+&#125;</pre>
+          <ol start="3">
+            <li>Click <strong>Deploy → New deployment</strong></li>
+            <li>Type: <strong>Web app</strong> · Execute as: <strong>Me</strong> · Access: <strong>Anyone</strong></li>
+            <li>Copy the URL and paste it below</li>
+          </ol>
+        </details>
+
+        <div class="field" style="margin-top:1rem">
+          <label for="script-url">Apps Script URL</label>
+          <input id="script-url" type="text"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            [ngModel]="scriptUrlInput()" (ngModelChange)="scriptUrlInput.set($event)" />
         </div>
-        @if (sheetError()) { <div class="alert error">{{ sheetError() }}</div> }
-        <button class="btn-primary" [disabled]="loading()" (click)="saveSheet()">
-          @if (loading()) { Loading… } @else { Load Sheet }
-        </button>
+        @if (setupError()) { <div class="alert error">{{ setupError() }}</div> }
+        <button class="btn-primary" (click)="saveSetup()">Connect</button>
       </section>
     } @else {
 
-      <!-- Day selector -->
+      <!-- Date + settings row -->
       <section class="card compact">
         <div class="day-row">
           <div class="field no-margin">
-            <label for="day-select">Workout Day</label>
-            @if (loading()) {
-              <p class="muted">Loading…</p>
-            } @else if (days().length === 0) {
-              <p class="muted alert error">{{ sheetError() || 'No days found in sheet.' }}</p>
-            } @else {
-              <select id="day-select"
-                [ngModel]="selectedDayName()"
-                (ngModelChange)="selectedDayName.set($event)">
-                @for (d of days(); track d.name) {
-                  <option [value]="d.name">{{ d.name }}</option>
-                }
-              </select>
-            }
+            <label for="log-date">Date</label>
+            <input id="log-date" type="date"
+              [ngModel]="logDate()" (ngModelChange)="onDateChange($event)" />
           </div>
-          <button class="btn-link small" (click)="clearSheet()" title="Change sheet">⚙</button>
+          <button class="btn-link small" (click)="clearSetup()" title="Change sheet">⚙</button>
         </div>
       </section>
-
-      <!-- Exercise chips -->
-      @if (selectedDay()) {
-        <section class="card compact">
-          <p class="chips-label">Tap to fill exercise</p>
-          <div class="chips">
-            @for (ex of selectedDay()!.exercises; track ex.name) {
-              <button class="chip"
-                [class.chip-active]="exercise() === ex.name"
-                (click)="selectExercise(ex)">
-                <span class="chip-name">{{ ex.name }}</span>
-                @if (ex.reps || ex.weight) {
-                  <span class="chip-hint">{{ ex.reps }}{{ ex.reps && ex.weight ? ' · ' : '' }}{{ ex.weight }}</span>
-                }
-              </button>
-            }
-          </div>
-        </section>
-      }
 
       <!-- Log form -->
       <section class="card">
@@ -103,7 +99,7 @@
         <div class="form">
           <div class="field">
             <label for="exercise">Exercise</label>
-            <input id="exercise" type="text" placeholder="Exercise name"
+            <input id="exercise" type="text" placeholder="e.g. Bicep Curl"
               [ngModel]="exercise()" (ngModelChange)="exercise.set($event)" />
           </div>
           <div class="field-row">
@@ -120,40 +116,40 @@
           </div>
           <div class="field">
             <label for="note">Note <span class="optional">(optional)</span></label>
-            <input id="note" type="text" placeholder="e.g. felt strong today"
+            <input id="note" type="text" placeholder="e.g. felt strong"
               [ngModel]="note()" (ngModelChange)="note.set($event)" />
           </div>
-          <div class="field">
-            <label for="log-date">Date</label>
-            <input id="log-date" type="date"
-              [ngModel]="logDate()" (ngModelChange)="onDateChange($event)" />
-          </div>
-          <button class="btn-primary" [disabled]="!exercise() || !reps()" (click)="logSet()">
-            Log Set
+          <button class="btn-primary" [disabled]="!exercise() || !reps() || saving()" (click)="logSet()">
+            @if (saving()) { Saving… } @else { Log Set }
           </button>
         </div>
       </section>
 
-      <!-- Today's log -->
+      <!-- Log table -->
       <section class="card">
-        <h2 class="card-title">{{ displayDate() }}</h2>
-        @if (log().length === 0) {
+        <div class="card-title-row">
+          <h2 class="card-title">{{ displayDate() }}</h2>
+          <button class="btn-link" (click)="fetchLog()" title="Refresh">↻ Refresh</button>
+        </div>
+        @if (loading()) {
+          <p class="muted">Loading…</p>
+        } @else if (loadError()) {
+          <div class="alert error">{{ loadError() }}</div>
+        } @else if (log().length === 0) {
           <p class="muted">No sets logged yet.</p>
         } @else {
           <div class="table-wrap">
             <table class="log-table">
               <thead>
-                <tr><th>Exercise</th><th>Reps</th><th>Weight</th><th>Note</th><th>Time</th><th></th></tr>
+                <tr><th>Exercise</th><th>Reps</th><th>Weight</th><th>Note</th></tr>
               </thead>
               <tbody>
                 @for (e of log(); track e.id) {
                   <tr>
                     <td>{{ e.exercise }}</td>
                     <td>{{ e.reps }}</td>
-                    <td>{{ e.weight }}</td>
+                    <td>{{ e.weight || '—' }}</td>
                     <td class="muted">{{ e.note || '—' }}</td>
-                    <td class="muted">{{ e.ts }}</td>
-                    <td><button class="btn-delete" (click)="deleteEntry(e.id)">✕</button></td>
                   </tr>
                 }
               </tbody>
