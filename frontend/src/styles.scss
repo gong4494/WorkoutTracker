@@ -519,8 +519,9 @@ input[type="date"] {
   color: var(--text);
   transition: border-color .15s, background .15s, color .15s;
   display: flex;
-  align-items: center;
-  gap: .3rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
 
   &:hover     { border-color: var(--accent); color: var(--accent); }
   &.chip-done { background: var(--chip-done-bg); border-color: var(--accent); color: var(--chip-done-color); }
@@ -531,7 +532,14 @@ input[type="date"] {
   box-shadow: 0 0 8px rgba(0,229,255,.2);
 }
 
-.chip-check { font-size: .75rem; }
+.chip-name  { display: block; }
+.chip-hint  {
+  display: block;
+  font-size: .72rem;
+  opacity: .7;
+  font-weight: 400;
+  margin-top: .1rem;
+}
 
 /* ── Days grid ────────────────────────────────────────────────────────────── */
 .days-grid {

@@ -35,9 +35,13 @@
       <section class="card sheet-setup">
         <h2 class="card-title">Connect your Google Sheet</h2>
         <p class="muted">
-          Create a public Google Sheet with two columns:<br>
-          <strong>Column A: Day Name</strong> &nbsp;|&nbsp; <strong>Column B: Exercise</strong><br>
-          (one exercise per row, repeat the day name for each exercise)
+          Create a public Google Sheet with these columns:<br>
+          <strong>A: Day</strong> &nbsp;|&nbsp;
+          <strong>B: Exercise</strong> &nbsp;|&nbsp;
+          <strong>C: Reps</strong> &nbsp;|&nbsp;
+          <strong>D: Weight</strong> &nbsp;|&nbsp;
+          <strong>E: Note</strong><br>
+          Columns C–E are optional. One exercise per row.
         </p>
         <div class="field">
           <label for="sheet-url">Google Sheet URL</label>
@@ -79,10 +83,15 @@
         <section class="card compact">
           <p class="chips-label">Tap to fill exercise</p>
           <div class="chips">
-            @for (e of selectedDay()!.exercises; track e) {
+            @for (ex of selectedDay()!.exercises; track ex.name) {
               <button class="chip"
-                [class.chip-active]="exercise() === e"
-                (click)="selectExercise(e)">{{ e }}</button>
+                [class.chip-active]="exercise() === ex.name"
+                (click)="selectExercise(ex)">
+                <span class="chip-name">{{ ex.name }}</span>
+                @if (ex.reps || ex.weight) {
+                  <span class="chip-hint">{{ ex.reps }}{{ ex.reps && ex.weight ? ' · ' : '' }}{{ ex.weight }}</span>
+                }
+              </button>
             }
           </div>
         </section>
@@ -100,14 +109,19 @@
           <div class="field-row">
             <div class="field">
               <label for="reps">Reps</label>
-              <input id="reps" type="number" min="1" placeholder="12"
-                [ngModel]="reps()" (ngModelChange)="reps.set($event ? +$event : null)" />
+              <input id="reps" type="text" placeholder="12"
+                [ngModel]="reps()" (ngModelChange)="reps.set($event)" />
             </div>
             <div class="field">
               <label for="weight">Weight <span class="optional">(optional)</span></label>
               <input id="weight" type="text" placeholder="80 kg"
                 [ngModel]="weight()" (ngModelChange)="weight.set($event)" />
             </div>
+          </div>
+          <div class="field">
+            <label for="note">Note <span class="optional">(optional)</span></label>
+            <input id="note" type="text" placeholder="e.g. felt strong today"
+              [ngModel]="note()" (ngModelChange)="note.set($event)" />
           </div>
           <div class="field">
             <label for="log-date">Date</label>
@@ -129,7 +143,7 @@
           <div class="table-wrap">
             <table class="log-table">
               <thead>
-                <tr><th>Exercise</th><th>Reps</th><th>Weight</th><th>Time</th><th></th></tr>
+                <tr><th>Exercise</th><th>Reps</th><th>Weight</th><th>Note</th><th>Time</th><th></th></tr>
               </thead>
               <tbody>
                 @for (e of log(); track e.id) {
@@ -137,6 +151,7 @@
                     <td>{{ e.exercise }}</td>
                     <td>{{ e.reps }}</td>
                     <td>{{ e.weight }}</td>
+                    <td class="muted">{{ e.note || '—' }}</td>
                     <td class="muted">{{ e.ts }}</td>
                     <td><button class="btn-delete" (click)="deleteEntry(e.id)">✕</button></td>
                   </tr>

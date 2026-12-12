@@ -1,13 +1,14 @@
 import { Component, computed, signal, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { SheetService, WorkoutDay } from './services/sheet.service';
+import { SheetService, WorkoutDay, Exercise } from './services/sheet.service';
 
 export interface LogEntry {
   id: string;
   exercise: string;
   reps: number;
   weight: string;
+  note: string;
   ts: string;
 }
 
@@ -56,8 +57,9 @@ export class App implements OnInit {
 
   // Log form
   exercise = signal('');
-  reps     = signal<number | null>(null);
+  reps     = signal('');
   weight   = signal('');
+  note     = signal('');
 
   // Log state
   logDate = signal(todayISO());
@@ -117,8 +119,11 @@ export class App implements OnInit {
     this.selectedDayName.set('');
   }
 
-  selectExercise(ex: string) {
-    this.exercise.set(ex);
+  selectExercise(ex: Exercise) {
+    this.exercise.set(ex.name);
+    if (ex.reps)   this.reps.set(ex.reps);
+    if (ex.weight) this.weight.set(ex.weight);
+    if (ex.note)   this.note.set(ex.note);
   }
 
   logSet() {
@@ -126,15 +131,17 @@ export class App implements OnInit {
     const entry: LogEntry = {
       id: Date.now().toString(),
       exercise: this.exercise(),
-      reps: this.reps()!,
+      reps: +this.reps(),
       weight: this.weight() || '—',
+      note: this.note(),
       ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
     const updated = [...this.log(), entry];
     this.log.set(updated);
     saveLog(this.logDate(), updated);
-    this.reps.set(null);
+    this.reps.set('');
     this.weight.set('');
+    this.note.set('');
   }
 
   deleteEntry(id: string) {
