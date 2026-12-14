@@ -740,6 +740,87 @@ select {
   font-weight: 600;
 }
 
+/* ── Exercise card grid ───────────────────────────────────────────────────── */
+.ex-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: .6rem;
+}
+
+.ex-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .45rem;
+  padding: .6rem .4rem .7rem;
+  background: var(--input-bg);
+  border: 1.5px solid var(--border);
+  border-radius: calc(var(--radius) - 2px);
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color .15s, box-shadow .15s, transform .1s;
+  text-align: center;
+
+  &:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,0,0,.1);
+  }
+
+  &.ex-card-active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(var(--accent-rgb, 34,197,94),.15);
+    background: var(--badge-bg);
+  }
+}
+
+.layout[data-theme="futuristic"] .ex-card.ex-card-active {
+  box-shadow: 0 0 12px rgba(0,229,255,.25);
+}
+
+.ex-badge {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: .02em;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0,0,0,.2);
+}
+
+.ex-name {
+  font-size: .68rem;
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1.3;
+  word-break: break-word;
+  hyphens: auto;
+}
+
+/* ── Selected exercise banner ─────────────────────────────────────────────── */
+.selected-ex-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  background: var(--badge-bg);
+  border: 1.5px solid var(--accent);
+  border-radius: calc(var(--radius) - 4px);
+  padding: .6rem .9rem;
+}
+
+.selected-ex-name {
+  font-weight: 600;
+  font-size: .95rem;
+  color: var(--text);
+  flex: 1;
+}
+
 /* ── Sheet setup card ─────────────────────────────────────────────────────── */
 .sheet-setup p.muted { line-height: 1.6; margin-bottom: 1rem; }
 

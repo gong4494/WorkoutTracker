@@ -6,15 +6,12 @@
       <span class="logo">💪 Workout Tracker</span>
       <div class="theme-picker">
         <button class="theme-toggle" (click)="showThemePicker.update(v => !v)"
-          [title]="'Theme: ' + currentTheme().label">
-          {{ currentTheme().icon }}
-        </button>
+          [title]="'Theme: ' + currentTheme().label">{{ currentTheme().icon }}</button>
         @if (showThemePicker()) {
           <div class="theme-dropdown">
             <p class="theme-dropdown-label">Theme</p>
             @for (t of themes; track t.id) {
-              <button class="theme-option"
-                [class.theme-option-active]="selectedTheme() === t.id"
+              <button class="theme-option" [class.theme-option-active]="selectedTheme() === t.id"
                 (click)="setTheme(t.id)">
                 {{ t.icon }} {{ t.label }}
                 @if (selectedTheme() === t.id) { <span class="theme-check">✓</span> }
@@ -28,18 +25,17 @@
 
   <main class="main">
 
-    <!-- Setup -->
+    <!-- ── Setup ─────────────────────────────────────────────────────────── -->
     @if (showSetup()) {
       <section class="card sheet-setup">
         <h2 class="card-title">Connect your Google Sheet</h2>
-
-        <p class="muted">Your sheet will store every set you log. Columns: <strong>Date | Exercise | Reps | Weight | Note</strong></p>
+        <p class="muted">Your sets are logged to your sheet: <strong>Date | Exercise | Reps | Weight | Note</strong></p>
 
         <details class="setup-steps">
           <summary>How to set up (one time)</summary>
           <ol>
             <li>Open your Google Sheet → <strong>Extensions → Apps Script</strong></li>
-            <li>Paste this code and click <strong>Save</strong>:</li>
+            <li>Paste this script and click <strong>Save</strong>:</li>
           </ol>
           <pre class="code-block">function doGet(e) &#123;
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
@@ -64,7 +60,7 @@ function doPost(e) &#123;
     .setMimeType(ContentService.MimeType.JSON);
 &#125;</pre>
           <ol start="3">
-            <li>Click <strong>Deploy → New deployment</strong></li>
+            <li><strong>Deploy → New deployment</strong></li>
             <li>Type: <strong>Web app</strong> · Execute as: <strong>Me</strong> · Access: <strong>Anyone</strong></li>
             <li>Copy the URL and paste it below</li>
           </ol>
@@ -79,29 +75,55 @@ function doPost(e) &#123;
         @if (setupError()) { <div class="alert error">{{ setupError() }}</div> }
         <button class="btn-primary" (click)="saveSetup()">Connect</button>
       </section>
+
     } @else {
 
-      <!-- Date + settings row -->
+      <!-- ── Day selector ───────────────────────────────────────────────── -->
       <section class="card compact">
         <div class="day-row">
           <div class="field no-margin">
-            <label for="log-date">Date</label>
-            <input id="log-date" type="date"
-              [ngModel]="logDate()" (ngModelChange)="onDateChange($event)" />
+            <label for="day-select">Today's Workout</label>
+            <select id="day-select"
+              [ngModel]="selectedDayName()"
+              (ngModelChange)="selectDay($event)">
+              @for (d of days; track d.name) {
+                <option [value]="d.name">{{ d.name }}</option>
+              }
+            </select>
           </div>
           <button class="btn-link small" (click)="clearSetup()" title="Change sheet">⚙</button>
         </div>
       </section>
 
-      <!-- Log form -->
+      <!-- ── Exercise grid ──────────────────────────────────────────────── -->
+      <section class="card compact">
+        <p class="chips-label">Select exercise</p>
+        <div class="ex-grid">
+          @for (ex of selectedDay().exercises; track ex.name) {
+            <button class="ex-card"
+              [class.ex-card-active]="exercise() === ex.name"
+              (click)="selectExercise(ex)">
+              <span class="ex-badge" [style.background]="ex.color">{{ ex.abbr }}</span>
+              <span class="ex-name">{{ ex.name }}</span>
+            </button>
+          }
+        </div>
+      </section>
+
+      <!-- ── Log form ───────────────────────────────────────────────────── -->
       <section class="card">
         <h2 class="card-title">Log a Set</h2>
         <div class="form">
-          <div class="field">
-            <label for="exercise">Exercise</label>
-            <input id="exercise" type="text" placeholder="e.g. Bicep Curl"
-              [ngModel]="exercise()" (ngModelChange)="exercise.set($event)" />
-          </div>
+
+          @if (exercise()) {
+            <div class="selected-ex-banner">
+              <span class="selected-ex-name">{{ exercise() }}</span>
+              <button class="btn-link" (click)="exercise.set('')">✕</button>
+            </div>
+          } @else {
+            <p class="muted" style="font-size:.85rem">Select an exercise above</p>
+          }
+
           <div class="field-row">
             <div class="field">
               <label for="reps">Reps</label>
@@ -119,17 +141,22 @@ function doPost(e) &#123;
             <input id="note" type="text" placeholder="e.g. felt strong"
               [ngModel]="note()" (ngModelChange)="note.set($event)" />
           </div>
+          <div class="field">
+            <label for="log-date">Date</label>
+            <input id="log-date" type="date"
+              [ngModel]="logDate()" (ngModelChange)="onDateChange($event)" />
+          </div>
           <button class="btn-primary" [disabled]="!exercise() || !reps() || saving()" (click)="logSet()">
             @if (saving()) { Saving… } @else { Log Set }
           </button>
         </div>
       </section>
 
-      <!-- Log table -->
+      <!-- ── Log table ──────────────────────────────────────────────────── -->
       <section class="card">
         <div class="card-title-row">
           <h2 class="card-title">{{ displayDate() }}</h2>
-          <button class="btn-link" (click)="fetchLog()" title="Refresh">↻ Refresh</button>
+          <button class="btn-link" (click)="fetchLog()">↻ Refresh</button>
         </div>
         @if (loading()) {
           <p class="muted">Loading…</p>
