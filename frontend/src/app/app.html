@@ -1,40 +1,67 @@
 <div class="layout" [attr.data-theme]="selectedTheme()">
 
-  <!-- Header -->
-  <header class="header">
-    <div class="header-inner">
-      <span class="logo">💪 Workout Tracker</span>
-      <div class="theme-picker">
-        <button class="theme-toggle" (click)="showThemePicker.update(v => !v)"
-          [title]="'Theme: ' + currentTheme().label">{{ currentTheme().icon }}</button>
-        @if (showThemePicker()) {
-          <div class="theme-dropdown">
-            <p class="theme-dropdown-label">Theme</p>
-            @for (t of themes; track t.id) {
-              <button class="theme-option" [class.theme-option-active]="selectedTheme() === t.id"
-                (click)="setTheme(t.id)">
-                {{ t.icon }} {{ t.label }}
-                @if (selectedTheme() === t.id) { <span class="theme-check">✓</span> }
-              </button>
-            }
-          </div>
+  <!-- Top bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>
+          </svg>
+        </span>
+        <span class="brand-name">Workout Tracker</span>
+      </div>
+
+      <div class="topbar-actions">
+        @if (!showSetup()) {
+          <button class="icon-btn" (click)="clearSetup()" title="Change Google Sheet" aria-label="Change Google Sheet">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>
+            </svg>
+          </button>
         }
+        <div class="theme-picker">
+          <button class="theme-btn" (click)="showThemePicker.update(v => !v)"
+            [attr.aria-expanded]="showThemePicker()" aria-label="Change theme">
+            <span class="swatch" [style.background]="currentTheme().swatch"></span>
+            <span class="theme-btn-label">{{ currentTheme().label }}</span>
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          @if (showThemePicker()) {
+            <div class="theme-menu" role="menu">
+              @for (t of themes; track t.id) {
+                <button class="theme-option" role="menuitemradio"
+                  [class.active]="selectedTheme() === t.id"
+                  [attr.aria-checked]="selectedTheme() === t.id"
+                  (click)="setTheme(t.id)">
+                  <span class="swatch" [style.background]="t.swatch"></span>
+                  <span class="theme-option-label">{{ t.label }}</span>
+                  @if (selectedTheme() === t.id) {
+                    <svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                  }
+                </button>
+              }
+            </div>
+          }
+        </div>
       </div>
     </div>
   </header>
 
   <main class="main">
 
-    <!-- ── Setup ─────────────────────────────────────────────────────────── -->
     @if (showSetup()) {
-      <section class="card sheet-setup">
-        <h2 class="card-title">Connect your Google Sheet</h2>
-        <p class="muted">Your sets are logged to your sheet: <strong>Date | Exercise | Reps | Weight | Note</strong></p>
+      <!-- Setup -->
+      <section class="panel setup">
+        <p class="eyebrow">One-time setup</p>
+        <h1 class="page-title">Connect your Google Sheet</h1>
+        <p class="lead">Every set you log is saved to your sheet as
+          <span class="mono">Date | Exercise | Reps | Weight | Note</span>.</p>
 
         <details class="setup-steps">
-          <summary>How to set up (one time)</summary>
+          <summary>How to set it up</summary>
           <ol>
-            <li>Open your Google Sheet → <strong>Extensions → Apps Script</strong></li>
+            <li>Open your Google Sheet, then <strong>Extensions &rarr; Apps Script</strong>.</li>
             <li>Paste this script and click <strong>Save</strong>:</li>
           </ol>
           <pre class="code-block">function doGet(e) &#123;
@@ -60,13 +87,13 @@ function doPost(e) &#123;
     .setMimeType(ContentService.MimeType.JSON);
 &#125;</pre>
           <ol start="3">
-            <li><strong>Deploy → New deployment</strong></li>
-            <li>Type: <strong>Web app</strong> · Execute as: <strong>Me</strong> · Access: <strong>Anyone</strong></li>
-            <li>Copy the URL and paste it below</li>
+            <li><strong>Deploy &rarr; New deployment</strong></li>
+            <li>Type: <strong>Web app</strong> &middot; Execute as: <strong>Me</strong> &middot; Access: <strong>Anyone</strong></li>
+            <li>Copy the URL and paste it below.</li>
           </ol>
         </details>
 
-        <div class="field" style="margin-top:1rem">
+        <div class="field">
           <label for="script-url">Apps Script URL</label>
           <input id="script-url" type="text"
             placeholder="https://script.google.com/macros/s/.../exec"
@@ -78,110 +105,120 @@ function doPost(e) &#123;
 
     } @else {
 
-      <!-- ── Day selector ───────────────────────────────────────────────── -->
-      <section class="card compact">
-        <div class="day-row">
-          <div class="field no-margin">
-            <label for="day-select">Today's Workout</label>
-            <select id="day-select"
-              [ngModel]="selectedDayName()"
-              (ngModelChange)="selectDay($event)">
-              @for (d of days; track d.name) {
-                <option [value]="d.name">{{ d.name }}</option>
-              }
-            </select>
-          </div>
-          <button class="btn-link small" (click)="clearSetup()" title="Change sheet">⚙</button>
-        </div>
+      <!-- Heading + day tabs -->
+      <section class="intro">
+        <p class="eyebrow">{{ displayDate() }}</p>
+        <h1 class="page-title">{{ selectedDay().name }}</h1>
+        <nav class="day-tabs" aria-label="Workout day">
+          @for (d of days; track d.name) {
+            <button class="day-tab" [class.active]="selectedDayName() === d.name"
+              [attr.aria-pressed]="selectedDayName() === d.name"
+              (click)="selectDay(d.name)">{{ dayLabel(d.name) }}</button>
+          }
+        </nav>
       </section>
 
-      <!-- ── Exercise grid ──────────────────────────────────────────────── -->
-      <section class="card compact">
-        <p class="chips-label">Select exercise</p>
+      <!-- Exercises -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Exercises</h2>
+          <span class="count">{{ selectedDay().exercises.length }}</span>
+        </div>
         <div class="ex-grid">
           @for (ex of selectedDay().exercises; track ex.name) {
-            <button class="ex-card"
-              [class.ex-card-active]="exercise() === ex.name"
-              (click)="selectExercise(ex)">
-              <span class="ex-badge" [style.background]="ex.color">{{ ex.abbr }}</span>
+            <button class="ex-card" [class.active]="exercise() === ex.name"
+              [style.--ex]="ex.color" (click)="selectExercise(ex)">
+              <span class="ex-badge">{{ ex.abbr }}</span>
               <span class="ex-name">{{ ex.name }}</span>
             </button>
           }
         </div>
       </section>
 
-      <!-- ── Log form ───────────────────────────────────────────────────── -->
-      <section class="card">
-        <h2 class="card-title">Log a Set</h2>
-        <div class="form">
+      <!-- Log form -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Log a set</h2>
+        </div>
 
-          @if (exercise()) {
-            <div class="selected-ex-banner">
-              <span class="selected-ex-name">{{ exercise() }}</span>
-              <button class="btn-link" (click)="exercise.set('')">✕</button>
-            </div>
-          } @else {
-            <p class="muted" style="font-size:.85rem">Select an exercise above</p>
-          }
+        @if (exercise()) {
+          <div class="selected-ex">
+            <span class="selected-ex-label">Selected</span>
+            <span class="selected-ex-name">{{ exercise() }}</span>
+            <button class="icon-btn small" (click)="exercise.set('')" aria-label="Clear exercise">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        } @else {
+          <p class="hint">Pick an exercise above to start logging.</p>
+        }
 
-          <div class="field-row">
-            <div class="field">
-              <label for="reps">Reps</label>
-              <input id="reps" type="text" placeholder="12"
-                [ngModel]="reps()" (ngModelChange)="reps.set($event)" />
-            </div>
-            <div class="field">
-              <label for="weight">Weight <span class="optional">(optional)</span></label>
-              <input id="weight" type="text" placeholder="80 kg"
-                [ngModel]="weight()" (ngModelChange)="weight.set($event)" />
-            </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="reps">Reps</label>
+            <input id="reps" type="text" inputmode="numeric" placeholder="12"
+              [ngModel]="reps()" (ngModelChange)="reps.set($event)" />
           </div>
           <div class="field">
-            <label for="note">Note <span class="optional">(optional)</span></label>
-            <input id="note" type="text" placeholder="e.g. felt strong"
+            <label for="weight">Weight <span class="optional">optional</span></label>
+            <input id="weight" type="text" inputmode="decimal" placeholder="80 kg"
+              [ngModel]="weight()" (ngModelChange)="weight.set($event)" />
+          </div>
+          <div class="field span-2">
+            <label for="note">Note <span class="optional">optional</span></label>
+            <input id="note" type="text" placeholder="Felt strong"
               [ngModel]="note()" (ngModelChange)="note.set($event)" />
           </div>
-          <div class="field">
+          <div class="field span-2">
             <label for="log-date">Date</label>
             <input id="log-date" type="date"
               [ngModel]="logDate()" (ngModelChange)="onDateChange($event)" />
           </div>
-          <button class="btn-primary" [disabled]="!exercise() || !reps() || saving()" (click)="logSet()">
-            @if (saving()) { Saving… } @else { Log Set }
-          </button>
         </div>
+
+        <button class="btn-primary" [disabled]="!exercise() || !reps() || saving()" (click)="logSet()">
+          @if (saving()) { Saving&hellip; } @else { Log set }
+        </button>
       </section>
 
-      <!-- ── Log table ──────────────────────────────────────────────────── -->
-      <section class="card">
-        <div class="card-title-row">
-          <h2 class="card-title">{{ displayDate() }}</h2>
-          <button class="btn-link" (click)="fetchLog()">↻ Refresh</button>
+      <!-- Sets for the day -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Sets</h2>
+          <span class="count">{{ log().length }}</span>
+          <button class="icon-btn push" (click)="fetchLog()" title="Refresh" aria-label="Refresh"
+            [class.spinning]="loading()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>
+            </svg>
+          </button>
         </div>
-        @if (loading()) {
-          <p class="muted">Loading…</p>
+
+        @if (loading() && log().length === 0) {
+          <p class="hint">Loading&hellip;</p>
         } @else if (loadError()) {
           <div class="alert error">{{ loadError() }}</div>
         } @else if (log().length === 0) {
-          <p class="muted">No sets logged yet.</p>
-        } @else {
-          <div class="table-wrap">
-            <table class="log-table">
-              <thead>
-                <tr><th>Exercise</th><th>Reps</th><th>Weight</th><th>Note</th></tr>
-              </thead>
-              <tbody>
-                @for (e of log(); track e.id) {
-                  <tr>
-                    <td>{{ e.exercise }}</td>
-                    <td>{{ e.reps }}</td>
-                    <td>{{ e.weight || '—' }}</td>
-                    <td class="muted">{{ e.note || '—' }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+          <div class="empty">
+            <p class="empty-title">No sets yet</p>
+            <p class="hint">Sets you log for {{ displayDate() }} will show up here.</p>
           </div>
+        } @else {
+          <ol class="set-list">
+            @for (e of log(); track e.id; let i = $index) {
+              <li class="set-row">
+                <span class="set-num">{{ i + 1 }}</span>
+                <div class="set-main">
+                  <span class="set-ex">{{ e.exercise }}</span>
+                  @if (e.note) { <span class="set-note">{{ e.note }}</span> }
+                </div>
+                <div class="set-stats">
+                  <span class="stat"><strong>{{ e.reps }}</strong> reps</span>
+                  @if (e.weight) { <span class="stat">{{ e.weight }}</span> }
+                </div>
+              </li>
+            }
+          </ol>
         }
       </section>
     }

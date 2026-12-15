@@ -71,14 +71,16 @@ export const DAYS: WorkoutDay[] = [
 ];
 
 const THEMES = [
-  { id: 'default',    label: 'Default',    icon: '⚡' },
-  { id: 'rustic',     label: 'Rustic',     icon: '🪵' },
-  { id: 'futuristic', label: 'Futuristic', icon: '🚀' },
-  { id: 'outdoor',    label: 'Outdoor',    icon: '🌲' },
+  { id: 'default',    label: 'Light',    swatch: '#10b981' },
+  { id: 'rustic',     label: 'Sand',     swatch: '#c2410c' },
+  { id: 'futuristic', label: 'Midnight', swatch: '#38bdf8' },
+  { id: 'outdoor',    label: 'Forest',   swatch: '#15803d' },
 ];
 
 function todayISO() {
-  return new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 @Component({
@@ -157,6 +159,10 @@ export class App implements OnInit {
     this.selectedDayName.set(name);
     localStorage.setItem('wt-day', name);
     this.exercise.set('');
+  }
+
+  dayLabel(name: string) {
+    return name.replace(/\s+Day$/, '');
   }
 
   selectExercise(ex: ExerciseItem) {
