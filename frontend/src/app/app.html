@@ -156,13 +156,21 @@ function doPost(e) &#123;
         <div class="form-grid">
           <div class="field">
             <label for="reps">Reps</label>
-            <input id="reps" type="text" inputmode="numeric" placeholder="12"
-              [ngModel]="reps()" (ngModelChange)="reps.set($event)" />
+            <div class="stepper">
+              <button type="button" class="step-btn" (click)="stepReps(-1)" aria-label="1 fewer rep">&minus;1</button>
+              <input id="reps" type="text" inputmode="numeric" placeholder="12"
+                [ngModel]="reps()" (ngModelChange)="reps.set($event)" />
+              <button type="button" class="step-btn" (click)="stepReps(1)" aria-label="1 more rep">+1</button>
+            </div>
           </div>
           <div class="field">
             <label for="weight">Weight <span class="optional">lb, optional</span></label>
-            <input id="weight" type="text" inputmode="decimal" placeholder="135"
-              [ngModel]="weight()" (ngModelChange)="weight.set($event)" />
+            <div class="stepper">
+              <button type="button" class="step-btn" (click)="stepWeight(-5)" aria-label="5 pounds less">&minus;5</button>
+              <input id="weight" type="text" inputmode="decimal" placeholder="135"
+                [ngModel]="weight()" (ngModelChange)="weight.set($event)" />
+              <button type="button" class="step-btn" (click)="stepWeight(5)" aria-label="5 pounds more">+5</button>
+            </div>
           </div>
           <div class="field span-2">
             <label for="note">Note <span class="optional">optional</span></label>

@@ -83,6 +83,18 @@ export function withUnit(weight: string | number): string {
   return /^\d+(\.\d+)?$/.test(w) ? `${w} lb` : w;
 }
 
+/**
+ * Add delta to the number at the start of a value, keeping any unit after it
+ * ("135 lb" + 5 -> "140 lb"). Empty counts as 0; never goes below 0.
+ */
+export function stepValue(value: string, delta: number): string {
+  const m = String(value ?? '').trim().match(/^(\d+(?:\.\d+)?)(.*)$/);
+  const n = m ? parseFloat(m[1]) : 0;
+  const rest = m ? m[2] : '';
+  const next = Math.max(0, Math.round((n + delta) * 100) / 100);
+  return `${next}${rest}`;
+}
+
 function todayISO() {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -201,14 +213,21 @@ export class App implements OnInit {
     };
     const optimistic: SheetEntry = { id: Date.now().toString(), ...entry };
     this.log.update(l => [...l, optimistic]);
-    this.reps.set('');
-    this.weight.set('');
+    // Reps and weight stay filled in for the next set; the note is per set.
     this.note.set('');
 
     this.saving.set(true);
     try { await this.svc.appendEntry(entry); }
     catch { /* optimistic entry stays */ }
     finally { this.saving.set(false); }
+  }
+
+  stepReps(delta: number) {
+    this.reps.update(v => stepValue(v, delta));
+  }
+
+  stepWeight(delta: number) {
+    this.weight.update(v => stepValue(v, delta));
   }
 
   onDateChange(date: string) {

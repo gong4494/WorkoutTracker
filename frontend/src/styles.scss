@@ -465,6 +465,34 @@ input[type="date"] {
   }
 }
 
+/* ── Steppers (reps / weight) ─────────────────────────────────────────────── */
+.stepper {
+  display: flex;
+  align-items: stretch;
+  gap: .35rem;
+
+  input { flex: 1; min-width: 0; text-align: center; padding: 0 .4rem; }
+}
+
+.step-btn {
+  width: 46px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: .9rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
+  user-select: none;
+  transition: background-color .12s, border-color .12s, transform .08s;
+
+  &:hover  { background: var(--surface-2); border-color: var(--border-strong); }
+  &:active { transform: scale(.94); background: var(--soft); border-color: var(--accent); }
+  &:focus-visible { outline: none; box-shadow: var(--ring); }
+}
+
 #reps, #weight { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .hint { color: var(--muted); font-size: .88rem; line-height: 1.5; margin-bottom: 1rem; }
@@ -613,6 +641,8 @@ input[type="date"] {
   .ex-name    { font-size: .8rem; padding-top: .1rem; }
   .day-tabs   { gap: .3rem; }
   .day-tab    { padding: .5rem .65rem; font-size: .85rem; }
+  .form-grid  { gap: .75rem .5rem; }
+  .step-btn   { width: 40px; font-size: .82rem; }
   .theme-btn-label { display: none; }
   .theme-btn  { padding: 0 .55rem; }
   .set-stats  { flex-direction: column; align-items: flex-end; gap: .25rem; }
