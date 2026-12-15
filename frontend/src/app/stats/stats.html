@@ -1,0 +1,198 @@
+<section class="intro">
+  <p class="eyebrow">All time</p>
+  <h1 class="page-title">Statistics</h1>
+</section>
+
+@if (loading() && entries().length === 0) {
+  <section class="panel"><p class="hint flush">Loading&hellip;</p></section>
+} @else if (entries().length === 0) {
+  <section class="panel">
+    <div class="empty">
+      <p class="empty-title">No sets yet</p>
+      <p class="hint flush">Log a few sets and your statistics will show up here.</p>
+    </div>
+  </section>
+} @else {
+
+  <!-- Totals -->
+  <section class="tiles">
+    <div class="tile">
+      <span class="tile-label">Workouts</span>
+      <span class="tile-value">{{ totals().workouts }}</span>
+      <span class="tile-sub">{{ compact(totals().sets) }} sets</span>
+    </div>
+    <div class="tile">
+      <span class="tile-label">Total reps</span>
+      <span class="tile-value">{{ compact(totals().reps) }}</span>
+    </div>
+    <div class="tile">
+      <span class="tile-label">Weight lifted</span>
+      <span class="tile-value">{{ compact(totals().lifted) }}<small> lb</small></span>
+    </div>
+    <div class="tile">
+      <span class="tile-label">Calories</span>
+      <span class="tile-value">{{ compact(totals().calories) }}<small> kcal</small></span>
+      <span class="tile-sub">estimated</span>
+    </div>
+  </section>
+
+  <!-- Weight lifted per day -->
+  <section class="panel">
+    <div class="panel-head stacked">
+      <h2 class="panel-title">Weight lifted per day</h2>
+      <p class="panel-sub">Reps &times; weight, in lb &middot; last {{ chart().bars.length }} workouts</p>
+    </div>
+
+    <div class="vchart">
+      <div class="vchart-plot">
+        @for (t of chart().ticks; track t.value) {
+          <div class="vchart-grid" [style.bottom.%]="t.pct">
+            <span class="vchart-tick">{{ t.label }}</span>
+          </div>
+        }
+        <div class="vchart-bars">
+          @for (b of chart().bars; track b.date; let i = $index) {
+            <button type="button" class="vchart-slot"
+              [class.active]="hovered() === i"
+              [class.dim]="hovered() !== null && hovered() !== i"
+              [attr.aria-label]="b.aria"
+              (pointerenter)="hovered.set(i)" (pointerleave)="hovered.set(null)"
+              (focus)="hovered.set(i)" (blur)="hovered.set(null)">
+              <span class="vchart-bar" [style.height.%]="b.pct"></span>
+              @if (b.isLast && hovered() === null) {
+                <span class="vchart-cap" [style.bottom.%]="b.pct">{{ compact(b.lifted) }}</span>
+              }
+            </button>
+          }
+        </div>
+        @if (hoveredBar(); as h) {
+          <div class="vchart-tip" [class]="'vchart-tip align-' + h.align"
+            [style.left.%]="h.centre" [style.bottom.%]="h.pct">
+            <span class="tip-date">{{ h.label }}</span>
+            <span class="tip-row"><strong>{{ compact(h.lifted) }} lb</strong> lifted</span>
+            <span class="tip-row"><strong>{{ h.reps }}</strong> reps &middot; <strong>{{ h.sets }}</strong> sets</span>
+            <span class="tip-row"><strong>~{{ compact(h.calories) }}</strong> kcal</span>
+          </div>
+        }
+      </div>
+      <div class="vchart-x">
+        @for (b of chart().bars; track b.date) {
+          <span>{{ b.showLabel ? b.short : '' }}</span>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- By day -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2 class="panel-title">By day</h2>
+      <span class="count">{{ dayList().length }}</span>
+    </div>
+    <div class="table-wrap">
+      <table class="stats-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th class="num">Sets</th>
+            <th class="num">Reps</th>
+            <th class="num">Lifted <span class="unit">lb</span></th>
+            <th class="num">Calories</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of visibleDays(); track d.date) {
+            <tr>
+              <td>{{ d.label }}</td>
+              <td class="num">{{ d.sets }}</td>
+              <td class="num">{{ d.reps }}</td>
+              <td class="num">{{ compact(d.lifted) }}</td>
+              <td class="num">~{{ compact(d.calories) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (dayList().length > 10) {
+      <button type="button" class="btn-quiet" (click)="showAllDays.update(v => !v)">
+        {{ showAllDays() ? 'Show fewer' : 'Show all ' + dayList().length + ' days' }}
+      </button>
+    }
+
+    <div class="calorie-note">
+      <div class="field inline">
+        <label for="body-weight">Your body weight</label>
+        <div class="inline-input">
+          <input id="body-weight" type="text" inputmode="decimal"
+            [value]="bodyWeight()" (change)="setBodyWeight($any($event.target).value)" />
+          <span>lb</span>
+        </div>
+      </div>
+      <p class="hint flush">
+        Calories are an estimate: {{ met }} METs (weight training) &times; {{ bodyWeightKg() }} kg
+        &times; about {{ minutesPerSet }} minutes per set including rest, so about {{ perSetKcal() }} kcal a set.
+      </p>
+    </div>
+  </section>
+
+  <!-- By exercise -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2 class="panel-title">By exercise</h2>
+      <span class="count">{{ exercises().length }}</span>
+    </div>
+    <nav class="day-tabs compact" aria-label="Filter exercises by day">
+      <button class="day-tab" [class.active]="filter() === 'All'" [attr.aria-pressed]="filter() === 'All'"
+        (click)="filter.set('All')">All</button>
+      @for (d of days; track d.name) {
+        <button class="day-tab" [class.active]="filter() === d.name" [attr.aria-pressed]="filter() === d.name"
+          (click)="filter.set(d.name)">{{ dayLabel(d.name) }}</button>
+      }
+    </nav>
+
+    @if (exercises().length === 0) {
+      <p class="hint flush">No sets logged for these exercises yet.</p>
+    }
+
+    <div class="ex-stats">
+      @for (x of exercises(); track x.name) {
+        <article class="ex-stat" [style.--ex]="x.color">
+          <header class="ex-stat-head">
+            <span class="ex-badge">{{ x.abbr }}</span>
+            <div class="ex-stat-title">
+              <h3 class="ex-stat-name">{{ x.name }}</h3>
+              <p class="ex-stat-sub">Last done {{ x.lastLabel }}</p>
+            </div>
+          </header>
+
+          <dl class="ex-metrics">
+            <div><dt>Best set</dt><dd>{{ x.bestLabel }}</dd></div>
+            <div><dt>Est. 1-rep max</dt><dd>{{ x.oneRmLabel }}</dd></div>
+            <div><dt>Weight lifted</dt><dd>{{ x.liftedLabel }}</dd></div>
+            <div><dt>Workouts</dt><dd>{{ x.sessions.length }}</dd></div>
+            <div><dt>Sets</dt><dd>{{ x.sets }}</dd></div>
+            <div><dt>Reps</dt><dd>{{ x.reps }}</dd></div>
+          </dl>
+
+          @if (x.spark; as s) {
+            <div class="ex-trend">
+              <div class="ex-trend-text">
+                <span class="ex-trend-label">{{ s.label }}, last {{ s.sessions }} workouts</span>
+                <span class="ex-trend-value">{{ s.value }} <span class="ex-trend-change">{{ s.change }}</span></span>
+              </div>
+              <svg class="spark" [attr.width]="s.width" [attr.height]="s.height"
+                [attr.viewBox]="'0 0 ' + s.width + ' ' + s.height" role="img"
+                [attr.aria-label]="s.label + ' trend: now ' + s.value + ', ' + s.change">
+                <path class="spark-line" [attr.d]="s.path" />
+                <circle class="spark-dot" [attr.cx]="s.end.x" [attr.cy]="s.end.y" r="4" />
+                @for (p of s.points; track $index) {
+                  <circle class="spark-hit" [attr.cx]="p.x" [attr.cy]="p.y" r="9"><title>{{ p.title }}</title></circle>
+                }
+              </svg>
+            </div>
+          }
+        </article>
+      }
+    </div>
+  </section>
+}

@@ -12,6 +12,15 @@
         <span class="brand-name">Workout Tracker</span>
       </div>
 
+      @if (!showSetup()) {
+        <nav class="view-switch" aria-label="View">
+          <button class="view-btn" [class.active]="view() === 'log'" [attr.aria-pressed]="view() === 'log'"
+            (click)="setView('log')">Log</button>
+          <button class="view-btn" [class.active]="view() === 'stats'" [attr.aria-pressed]="view() === 'stats'"
+            (click)="setView('stats')">Stats</button>
+        </nav>
+      }
+
       <div class="topbar-actions">
         @if (!showSetup()) {
           <button class="icon-btn" (click)="clearSetup()" title="Change Google Sheet" aria-label="Change Google Sheet">
@@ -102,6 +111,11 @@ function doPost(e) &#123;
         @if (setupError()) { <div class="alert error">{{ setupError() }}</div> }
         <button class="btn-primary" (click)="saveSetup()">Connect</button>
       </section>
+
+    } @else if (view() === 'stats') {
+
+      @if (loadError()) { <div class="alert error">{{ loadError() }}</div> }
+      <app-stats [entries]="allEntries()" [loading]="loading()" />
 
     } @else {
 
