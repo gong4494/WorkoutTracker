@@ -30,12 +30,17 @@ export const DAYS: WorkoutDay[] = [
     ],
   },
   {
-    name: 'Chest Or Shoulder Day',
+    name: 'Chest Day',
     exercises: [
       { name: 'Bench Press',                                       abbr: 'BP', color: '#ef4444' },
       { name: 'Incline Dumbbell Press',                            abbr: 'IP', color: '#ef4444' },
       { name: 'Dumbbell Bench Press',                              abbr: 'DB', color: '#ef4444' },
       { name: "Decline Dumbbell Fly's",                            abbr: 'DF', color: '#ef4444' },
+    ],
+  },
+  {
+    name: 'Shoulder Day',
+    exercises: [
       { name: 'Dumbbell One Arm Lateral Raise',                    abbr: 'OL', color: '#f97316' },
       { name: 'Dumbbell Lateral Raise',                            abbr: 'LR', color: '#f97316' },
       { name: 'Dumbbell Front Raise',                              abbr: 'FR', color: '#f97316' },
@@ -45,13 +50,18 @@ export const DAYS: WorkoutDay[] = [
     ],
   },
   {
-    name: 'Back and Leg Day',
+    name: 'Leg Day',
     exercises: [
       { name: 'Barbell Front Squat',                               abbr: 'FS', color: '#16a34a' },
       { name: 'Leg Extensions',                                    abbr: 'LE', color: '#16a34a' },
       { name: 'Seated Leg Curl',                                   abbr: 'LC', color: '#16a34a' },
       { name: 'Lying Leg Curl Machine',                            abbr: 'LL', color: '#16a34a' },
       { name: 'Leg Press',                                         abbr: 'LP', color: '#16a34a' },
+    ],
+  },
+  {
+    name: 'Back Day',
+    exercises: [
       { name: 'Pull Ups',                                          abbr: 'PU', color: '#8b5cf6' },
       { name: 'Dumbbell Bent-over Row',                            abbr: 'BR', color: '#8b5cf6' },
       { name: 'Seated Cable Rows',                                 abbr: 'CR', color: '#8b5cf6' },
