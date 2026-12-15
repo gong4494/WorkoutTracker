@@ -160,8 +160,8 @@ function doPost(e) &#123;
               [ngModel]="reps()" (ngModelChange)="reps.set($event)" />
           </div>
           <div class="field">
-            <label for="weight">Weight <span class="optional">optional</span></label>
-            <input id="weight" type="text" inputmode="decimal" placeholder="80 kg"
+            <label for="weight">Weight <span class="optional">lb, optional</span></label>
+            <input id="weight" type="text" inputmode="decimal" placeholder="135"
               [ngModel]="weight()" (ngModelChange)="weight.set($event)" />
           </div>
           <div class="field span-2">
@@ -214,7 +214,7 @@ function doPost(e) &#123;
                 </div>
                 <div class="set-stats">
                   <span class="stat"><strong>{{ e.reps }}</strong> reps</span>
-                  @if (e.weight) { <span class="stat">{{ e.weight }}</span> }
+                  @if (e.weight) { <span class="stat">{{ withUnit(e.weight) }}</span> }
                 </div>
               </li>
             }

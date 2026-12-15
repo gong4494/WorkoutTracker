@@ -77,6 +77,12 @@ const THEMES = [
   { id: 'outdoor',    label: 'Forest',   swatch: '#15803d' },
 ];
 
+/** A bare number like "135" means pounds; anything with a unit ("60 kg") is kept as typed. */
+export function withUnit(weight: string | number): string {
+  const w = String(weight ?? '').trim();
+  return /^\d+(\.\d+)?$/.test(w) ? `${w} lb` : w;
+}
+
 function todayISO() {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -161,6 +167,8 @@ export class App implements OnInit {
     this.exercise.set('');
   }
 
+  readonly withUnit = withUnit;
+
   dayLabel(name: string) {
     return name.replace(/\s+Day$/, '');
   }
@@ -188,7 +196,7 @@ export class App implements OnInit {
       date:     this.logDate(),
       exercise: this.exercise(),
       reps:     this.reps(),
-      weight:   this.weight(),
+      weight:   withUnit(this.weight()),
       note:     this.note(),
     };
     const optimistic: SheetEntry = { id: Date.now().toString(), ...entry };
