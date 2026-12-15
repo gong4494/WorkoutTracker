@@ -149,6 +149,27 @@ function doPost(e) &#123;
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
             </button>
           </div>
+          @if (lastTime(); as lt) {
+            <div class="last-time">
+              <div class="last-time-head">
+                <span class="last-time-label">Last time</span>
+                <span class="last-time-date">{{ lt.label }} &middot; {{ lt.ago }}</span>
+              </div>
+              <div class="last-sets">
+                @for (s of lt.sets; track s.id) {
+                  <button type="button" class="last-set" (click)="useSet(s)" title="Use these numbers">
+                    @if (s.weight) {
+                      <strong>{{ s.reps }}</strong> &times; {{ withUnit(s.weight) }}
+                    } @else {
+                      <strong>{{ s.reps }}</strong> reps
+                    }
+                  </button>
+                }
+              </div>
+            </div>
+          } @else if (!loading()) {
+            <p class="hint">First time logging this exercise.</p>
+          }
         } @else {
           <p class="hint">Pick an exercise above to start logging.</p>
         }

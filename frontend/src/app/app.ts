@@ -123,8 +123,9 @@ export class App implements OnInit {
   selectedDay     = computed(() => DAYS.find(d => d.name === this.selectedDayName()) ?? DAYS[0]);
 
   // Log
-  logDate   = signal(todayISO());
-  log       = signal<SheetEntry[]>([]);
+  logDate    = signal(todayISO());
+  allEntries = signal<SheetEntry[]>([]);
+  log        = computed(() => this.allEntries().filter(e => e.date === this.logDate()));
   loading   = signal(false);
   saving    = signal(false);
   loadError = signal('');
@@ -134,6 +135,27 @@ export class App implements OnInit {
   reps     = signal('');
   weight   = signal('');
   note     = signal('');
+
+  /** The selected exercise's sets from the most recent day before the log date. */
+  lastTime = computed(() => {
+    const ex = this.exercise();
+    const day = this.logDate();
+    if (!ex) return null;
+    const earlier = this.allEntries().filter(e => e.exercise === ex && e.date < day);
+    if (!earlier.length) return null;
+    const date = earlier.reduce((max, e) => (e.date > max ? e.date : max), '');
+    const days = Math.round(
+      (new Date(day + 'T00:00:00').getTime() - new Date(date + 'T00:00:00').getTime()) / 86_400_000
+    );
+    return {
+      date,
+      label: new Date(date + 'T00:00:00').toLocaleDateString('en-US', {
+        weekday: 'short', month: 'short', day: 'numeric',
+      }),
+      ago: days === 1 ? 'yesterday' : `${days} days ago`,
+      sets: earlier.filter(e => e.date === date),
+    };
+  });
 
   displayDate = computed(() =>
     new Date(this.logDate() + 'T00:00:00').toLocaleDateString('en-US', {
@@ -170,7 +192,7 @@ export class App implements OnInit {
     this.savedScriptUrl.set('');
     this.scriptUrlInput.set('');
     this.showSetup.set(true);
-    this.log.set([]);
+    this.allEntries.set([]);
   }
 
   selectDay(name: string) {
@@ -193,8 +215,7 @@ export class App implements OnInit {
     this.loading.set(true);
     this.loadError.set('');
     try {
-      const entries = await this.svc.getEntries(this.logDate());
-      this.log.set(entries);
+      this.allEntries.set(await this.svc.getAllEntries());
     } catch (e: any) {
       this.loadError.set(e.message || 'Could not load from sheet');
     } finally {
@@ -212,7 +233,7 @@ export class App implements OnInit {
       note:     this.note(),
     };
     const optimistic: SheetEntry = { id: Date.now().toString(), ...entry };
-    this.log.update(l => [...l, optimistic]);
+    this.allEntries.update(l => [...l, optimistic]);
     // Reps and weight stay filled in for the next set; the note is per set.
     this.note.set('');
 
@@ -220,6 +241,12 @@ export class App implements OnInit {
     try { await this.svc.appendEntry(entry); }
     catch { /* optimistic entry stays */ }
     finally { this.saving.set(false); }
+  }
+
+  /** Copy a previous set's numbers into the form. */
+  useSet(set: SheetEntry) {
+    this.reps.set(set.reps);
+    this.weight.set(set.weight);
   }
 
   stepReps(delta: number) {

@@ -423,6 +423,50 @@ svg { display: block; }
 
 .selected-ex-name { flex: 1; font-weight: 600; font-size: .92rem; }
 
+/* ── Last time ────────────────────────────────────────────────────────────── */
+.last-time {
+  margin: -.4rem 0 1rem;
+  padding: .75rem .85rem;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.last-time-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-bottom: .55rem;
+}
+
+.last-time-label {
+  font-size: .7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+}
+
+.last-time-date { font-size: .8rem; color: var(--muted); }
+
+.last-sets { display: flex; flex-wrap: wrap; gap: .4rem; }
+
+.last-set {
+  padding: .4rem .7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: .85rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  transition: border-color .12s, background-color .12s;
+
+  strong { color: var(--text); font-weight: 700; }
+  &:hover  { border-color: var(--accent); }
+  &:active { background: var(--soft); }
+  &:focus-visible { outline: none; box-shadow: var(--ring); }
+}
+
 /* ── Form ─────────────────────────────────────────────────────────────────── */
 .form-grid {
   display: grid;

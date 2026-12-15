@@ -29,23 +29,25 @@ export class SheetService {
 
   setUrl(url: string) { this.scriptUrl = url; }
 
-  async getEntries(date: string): Promise<SheetEntry[]> {
-    // Ask for every row and filter here. Google Sheets turns "2026-12-14" into a
-    // real date when it is saved, so the script's own text match on ?date= never
-    // hits; this way the app works with scripts that are already deployed.
+  /**
+   * Every logged set, each with its date normalised to YYYY-MM-DD.
+   * Filtering happens in the app: Google Sheets turns "2026-12-14" into a real date
+   * when it is saved, so the script's own text match on ?date= never hits.
+   */
+  async getAllEntries(): Promise<SheetEntry[]> {
     const res = await fetch(this.scriptUrl);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const rows: any[] = await res.json();
     return rows
-      .filter(r => toDay(r.date) === date)
       .map((r, i) => ({
-        id: `${date}-${i}`,
-        date,
+        id: `row-${i}`,
+        date: toDay(r.date),
         exercise: String(r.exercise ?? ''),
         reps: String(r.reps ?? ''),
         weight: String(r.weight ?? ''),
         note: String(r.note ?? ''),
-      }));
+      }))
+      .filter(e => e.date && e.exercise);
   }
 
   async appendEntry(entry: Omit<SheetEntry, 'id'>): Promise<void> {
